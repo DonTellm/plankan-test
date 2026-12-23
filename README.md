@@ -16,7 +16,7 @@ Spelet står still mellan trycken. Tryck på en knapp, vänta tills rutan visar 
 3. Tågen mot Slussen går på spår 1, där z är negativt. Riktning 0° är mot spår 1.
 4. Vänta tills dörrarna är öppna, ställ dig framför en dörr och gå in.
 5. Åk till Slussen. Varje station ger 1 000 kr.
-6. Kliv av på Slussen och ta dig ut förbi spärrarna.
+6. Kliv av på Slussen. Utgången ligger åt riktning 90°: gå till ungefär x 69, z 1.5, uppför trappan och ut genom spärrarna vid x 91.
 
 Fångad eller framme: slutsidan visar resultatet och en knapp för att börja om.
 
