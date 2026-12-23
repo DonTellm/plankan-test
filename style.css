@@ -1,0 +1,98 @@
+:root{color-scheme:dark;--ink:#fff;--deep:#0c2f3d;--tile:#a9d6de;--line:#3fae49}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:#0b0f12;color:var(--ink);font:500 16px/1.45 "Barlow",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+main{position:fixed;left:0;bottom:0;width:min(520px,100%);max-height:100%;overflow:auto;padding:28px 32px;background:var(--deep)}
+h1{font-size:clamp(40px,8vw,52px);font-weight:800;line-height:1.05;margin:0 0 10px;color:var(--tile)}
+p{margin:0 0 18px;max-width:44ch}#keys,#tk{margin:18px 0 0;font-size:14px;line-height:2.1}
+kbd{font:700 13px "Barlow",sans-serif;background:#fff;color:var(--deep);padding:3px 7px;border-radius:4px;margin-left:8px}kbd:first-child{margin-left:0}
+button{font:700 17px "Barlow",sans-serif;min-height:48px;padding:0 22px;border:0;border-radius:6px;background:var(--tile);color:#08222d;cursor:pointer}
+button:hover{background:#fff}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{position:absolute;left:16px;top:16px;width:min(560px,calc(100% - 32px));background:var(--deep);padding:14px 18px 40px;border-radius:6px}
+#goal{font-weight:700;font-size:17px;min-height:25px}
+#line{position:relative;height:6px;background:var(--line);margin:18px 38px 0 32px;border-radius:3px}
+#line b{position:absolute;top:12px;transform:translateX(-50%);font-size:13px;white-space:nowrap}#line .s{font-weight:500;opacity:.75}
+#dot{position:absolute;top:-5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:4px solid var(--deep);outline:2px solid #fff}
+#msg{position:absolute;left:50%;top:max(150px,19%);transform:translateX(-50%);background:var(--deep);padding:10px 18px;border-radius:6px;font-weight:700;text-align:center;max-width:90%}#msg:empty{display:none}
+#act{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);pointer-events:auto}
+#cash{position:absolute;right:16px;top:16px;background:var(--tile);color:#08222d;font-weight:800;font-size:26px;padding:10px 18px;border-radius:6px}#cash.pop{animation:p .5s}@keyframes p{40%{transform:scale(1.3);background:#fff}}
+#msg.hot{background:#c92f22}dl{margin:0 0 20px;font-size:17px}dl div{display:flex;justify-content:space-between;gap:16px;padding:6px 0}dd{margin:0;font-weight:700}.t{border-top:2px solid var(--tile);font-weight:800;font-size:20px}
+@media(max-width:800px){#cash{top:132px}}@media(prefers-reduced-motion:reduce){#cash.pop{animation:none}}
+#stick,#jump,#tk{display:none}
+#load{position:fixed;right:16px;top:16px;margin:0}
+@media(pointer:coarse){#keys{display:none}#tk{display:block}#stick{display:block;position:absolute;left:24px;bottom:28px;width:120px;height:120px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff80;pointer-events:auto;touch-action:none}
+#stick i{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:#fff}#jump{display:block;position:absolute;right:24px;bottom:50px;pointer-events:auto}#act{bottom:25%}}
+@media(max-width:520px){#line .s{display:none}main{padding:22px 20px}}
+
+@media(max-width:800px){#msg{top:200px}}
+
+#cred{font-size:12px;opacity:.8;margin:12px 0 0}#cred a{color:inherit}
+#go:disabled{opacity:.6;cursor:default}
+
+#sprint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--deep);padding:9px 16px;border-radius:6px;font-weight:700;font-size:15px}#sprint>span{min-width:58px}#sprint div{width:170px;height:10px;background:#ffffff2e;border-radius:3px;overflow:hidden}#sb{display:block;height:100%;background:var(--tile)}#sb.rest{background:#8b9aa1}
+#tj{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(620px,calc(100% - 24px));background:var(--deep);padding:16px 18px 18px;border-radius:6px;pointer-events:auto}
+#th{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:700}#th div{flex:1;height:10px;background:#ffffff2e;border-radius:3px;overflow:hidden}#tm{display:block;height:100%;background:var(--line)}#tm.low{background:#e8432e}#td{font-variant-numeric:tabular-nums;color:var(--tile)}
+#tq{font-size:22px;font-weight:800;line-height:1.25;margin:12px 0 10px;max-width:none;min-height:28px}#tr{height:3px;margin-bottom:12px}#tt{display:block;height:100%;background:var(--tile)}
+#tj button{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;padding:9px 14px;text-align:left;font-size:16px;line-height:1.3}#tj button kbd{margin:0;background:var(--deep);color:#fff}#tj button:disabled{opacity:.45;cursor:default;background:var(--tile)}#tj button.good,#tj button.meh,#tj button.bad{opacity:1}#tj button.good{background:#7fd28a}#tj button.meh{background:#f0cf6a}#tj button.bad{background:#f08a7c}
+.talk #sprint,.talk #stick,.talk #jump,.talk #run,.talk #act{display:none!important}#run{display:none}#run:disabled{opacity:.5}
+@media(pointer:coarse){#run{display:block;position:absolute;right:24px;bottom:112px;pointer-events:auto;touch-action:none}#sprint{bottom:auto;top:132px;left:16px;transform:none}#sprint div{width:90px}#tj button kbd{display:none}}
+@media(max-width:520px){#tq{font-size:19px}#th{flex-wrap:wrap}#td{width:100%}}
+#tf{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:10px;font-size:14px;line-height:1.35}#tf #pay,#tf #gow{width:auto;flex:none;margin:0;background:transparent;color:#fff;border:2px solid #ffffff80;font-size:14px}#tf #pay:hover,#tf #gow:hover{background:#ffffff26}#tf #pay kbd,#tf #gow kbd{background:#ffffff26}
+
+/* Små rutor som drar sig undan när de inte behövs */
+#top{left:12px;top:12px;width:min(330px,calc(100% - 130px));padding:8px 12px 26px;overflow:hidden;max-height:78px;transition:max-height .35s,opacity .35s,padding .35s,width .35s}
+#top.mini{max-height:34px;padding-bottom:8px;opacity:.78}#top.mini #line{opacity:0}#top.bort{opacity:0}
+#goal{font-size:13px;min-height:18px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#line{height:4px;margin:10px 26px 0 22px;transition:opacity .2s}#line b{top:9px;font-size:10.5px}#line .s{display:none}#dot{top:-4px;width:12px;height:12px;margin-left:-6px;border-width:3px}
+#cash{right:12px;top:12px;font-size:16px;padding:5px 11px}
+#msg{top:98px;font-size:14px;padding:6px 13px;max-width:min(420px,86%)}
+#act{font-size:15px;min-height:42px;padding:0 16px;bottom:9%}
+#sprint{left:12px;bottom:14px;top:auto;transform:none;gap:8px;padding:6px 10px;font-size:12px;opacity:0;transition:opacity .4s .5s}#sprint.pa{opacity:1;transition:opacity .12s}#sprint>span{min-width:36px}#sprint div,#sprint div{width:84px;height:6px}
+@media(prefers-reduced-motion:reduce){#top,#sprint,#sprint.pa,#line{transition:none}}
+@media(pointer:coarse){#sprint{left:24px;bottom:158px;top:auto}}
+#pk{background:var(--tile);color:#08222d;border-radius:6px;padding:14px 16px;margin:0 0 20px}#pk h2{margin:0 0 6px;font-size:21px;font-weight:800;line-height:1.2}#pk p{font-size:15px;margin:0 0 8px}#pk a{color:inherit;font-weight:700}
+
+#prat{position:absolute;inset:0;pointer-events:none;overflow:hidden}#prat p{position:absolute;left:0;top:0;margin:0;max-width:220px;width:max-content;padding:7px 11px;border-radius:10px;background:#fbfaf4;color:#14171a;font-weight:600;font-size:15px;line-height:1.25;text-align:center;opacity:0;will-change:transform,opacity}#prat p::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fbfaf4}.talk #prat{display:none}
+
+/* ---- Spelets text: inga rutor, vit text med mjuk skugga som läses mot både ljust kakel och mörk tunnel */
+:root{--tit:"Barlow Condensed","Arial Narrow",sans-serif;--sk:0 0 2px #000c,0 1px 3px #000b,0 2px 14px #0009}
+body{font-weight:500}#hud{text-shadow:var(--sk)}
+#top{background:none;padding:4px 6px 26px;left:18px;top:16px;width:min(340px,calc(100% - 130px))}#top.mini{opacity:.9}
+#goal{font:600 19px/24px var(--tit);letter-spacing:.01em;min-height:24px}#top.mini{max-height:36px}
+#line{background:#ffffff59;height:3px;margin:9px 24px 0 26px}#line b{font:600 13px/1 "Barlow",sans-serif;top:11px}#dot{top:-5px;width:13px;height:13px;margin-left:-6px;background:var(--line);border:2px solid #fff;outline:0;box-shadow:0 0 6px #0009}
+#cash{background:none;color:#fff;font:700 30px/1 var(--tit);right:22px;top:18px;padding:0;font-variant-numeric:tabular-nums;transform-origin:100% 0}@keyframes p{35%{transform:scale(1.35);color:#8fe39a;background:none}}
+#msg{background:none;top:auto;bottom:13%;padding:0;width:min(720px,88%);max-width:none;font:600 21px/1.3 "Barlow",sans-serif;border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px;text-wrap:balance}
+#msg>span{animation:inn .22s ease-out}#msg .vem{font:700 20px/1.2 var(--tit);color:#ffd257}#msg .sagt{font-size:23px}#msg.replik .sagt{font-size:26px;line-height:1.25}#msg .kalla{font-size:14px;font-weight:500;opacity:.85}
+#msg.hot{background:none}#msg.hot .sagt{font:700 32px/1.1 var(--tit);color:#ff6a55}
+@keyframes inn{from{opacity:0;transform:translateY(8px)}}
+#fara{position:absolute;inset:0;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at center,transparent 52%,#5c0400b8 104%)}#fara.pa{opacity:1}
+#plats{position:absolute;left:26px;bottom:15%;display:flex;flex-direction:column;opacity:0;transform:translateX(-26px);transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1)}#plats.pa{opacity:1;transform:none}
+#pn{font:700 clamp(54px,8vw,104px)/.92 var(--tit);letter-spacing:-.01em}#pl{font:600 30px/1.2 var(--tit);color:#8fe39a}
+#act{background:none;color:#fff;font:600 21px/1 "Barlow",sans-serif;text-shadow:var(--sk);bottom:6%;display:flex;align-items:center;gap:10px;padding:0 8px}#act:hover{background:none;color:#ffd257}#act kbd{margin:0;font:700 18px/1 "Barlow",sans-serif;text-shadow:none;background:#fff;color:#111;padding:6px 10px;border-radius:5px}
+#sprint{background:none;left:22px;bottom:18px;padding:0;font:600 15px/1 var(--tit)}#sprint div{height:4px;width:110px;background:#ffffff40;box-shadow:0 0 6px #0008}#sb{background:#fff}
+#prat p{background:none;color:#fff;font:600 17px/1.25 "Barlow",sans-serif;text-shadow:var(--sk);padding:0}#prat p::after{display:none}
+#tj{background:linear-gradient(#0a0d10d9,#0a0d10f2);text-shadow:none;width:min(660px,calc(100% - 24px));padding:18px 20px 20px}#tq{font:600 27px/1.2 "Barlow",sans-serif}#tj button{background:#ffffff14;color:#fff;font:600 18px/1.3 "Barlow",sans-serif}#tj button:hover{background:#fff;color:#111}#tj button kbd{background:#fff;color:#111}#tj button:disabled{background:#ffffff14}#tj button.good,#tj button.meh,#tj button.bad{color:#111}#tm{background:#fff}#td{color:#ffd257}#tt{background:#ffd257}
+main{background:linear-gradient(90deg,#070a0cf2 0,#070a0cd9 62%,#070a0c00 100%);top:0;bottom:0;height:100%;width:min(760px,100%);padding:clamp(20px,5vh,56px) clamp(22px,16vw,220px) 28px clamp(22px,4vw,56px);display:flex;flex-direction:column;justify-content:safe center;align-items:flex-start}
+main[hidden]{display:none}h1{font:700 clamp(68px,11vw,132px)/.88 var(--tit);letter-spacing:-.015em;color:#fff;margin:0 0 18px}main p{font-size:16px;line-height:1.5}#go,#again{background:#fff;color:#0a0d10;font:700 22px/1 "Barlow",sans-serif;padding:0 30px;min-height:56px;border-radius:4px}#go:hover:enabled,#again:hover{background:#ffd257}#cred{font-size:12px}
+#end dl{width:100%;max-width:420px}.t{border-color:#fff}#pk{background:#ffffff1a;color:#fff}#pk h2{font:700 28px/1.1 var(--tit)}
+@media(max-width:800px){#msg{top:auto;bottom:24%}#msg .sagt{font-size:19px}#msg.replik .sagt{font-size:21px}#msg.hot .sagt{font-size:26px}#cash{top:16px;font-size:25px}#plats{bottom:36%}main{width:100%;background:linear-gradient(#070a0ccc,#070a0cf2);padding:22px}main{justify-content:safe flex-end}}
+@media(max-width:800px) and (max-height:500px){#msg{bottom:14%}#plats{bottom:22%}}
+@media(pointer:coarse){#act{bottom:12%}#msg{bottom:30%}}
+@media(prefers-reduced-motion:reduce){#msg>span{animation:none}#plats,#fara{transition:none}}
+.talk #msg,.talk #plats{display:none}
+
+/* Stationen och vanliga besked längst upp, repliker längst ner i mitten, E-knappen nere till höger */
+#plats{left:50%;bottom:auto;top:20px;align-items:center;text-align:center;transform:translate(-50%,-26px)}#plats.pa{transform:translate(-50%,0)}
+#msg:not(.replik){bottom:auto;top:26px}body:has(#plats.pa) #msg:not(.replik){top:176px}
+#act{left:auto;right:26px;bottom:30px;transform:none}
+@media(max-width:800px){#plats{bottom:auto;top:64px}#msg:not(.replik){bottom:auto;top:84px}body:has(#plats.pa) #msg:not(.replik){top:190px}}
+@media(max-width:800px) and (max-height:500px),(pointer:coarse) and (max-height:500px){#plats{bottom:auto;top:12px}#msg:not(.replik){bottom:auto;top:14px}body:has(#plats.pa) #msg:not(.replik){top:112px}}
+@media(pointer:coarse){#act{right:24px;bottom:176px}}
+/* Telefon: allt håller sig innanför kameraurtaget, och knapparna ligger runt högertummen */
+@media(pointer:coarse){#hud{left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px)}
+#jump,#run{width:76px;height:76px;padding:0;border-radius:50%;font:700 17px/1 var(--tit);display:flex;align-items:center;justify-content:center;background:#0b0e1080;color:#fff;border:2px solid #ffffff80;touch-action:manipulation}
+#jump{right:18px;bottom:22px}#run{right:104px;bottom:22px}#jump:active,#run:active{background:#ffffff40}#act{right:20px;bottom:112px;min-height:44px}#act kbd{display:none}
+#stick{left:20px;bottom:18px}#sprint{left:24px;bottom:146px}}
+@media(pointer:coarse) and (max-height:500px){#pn{font-size:44px}#pl{font-size:20px}#plats{top:8px}body:has(#plats.pa) #msg:not(.replik){top:80px}#msg.replik{bottom:8%;width:min(420px,46%)}#msg.replik .sagt{font-size:19px}#cash{font-size:22px;top:12px;right:18px}}
+@media(max-height:500px){#top{max-width:32%}#line{width:100%;max-width:200px}#top *{font-size:14px}}
