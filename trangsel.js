@@ -46,7 +46,7 @@ const KOLL = (() => {
   function steg(dt) {
     if (!P.tr) { stopp = null; if (nasta < 1e8) nasta = Math.max(nasta, slump(3, 9)); return; } if (P.far < 1 && P.tr.stop) return;
     const r = P.tr, o = ombord(); tid = o.length ? tid + dt : 0;
-    if (r.stop !== stopp) { if (r.stop && r.open > .6) { stopp = r.stop; const lugna = o.length && tid > 25 && o.every(g => g.mode === 'patrol' && g.see < .1 && Math.abs(g.lx - P.lx) > 24); if (lugna && Math.random() < .45) for (const g of o) { g.mode = 'gone'; g.tr = g.start.tr; } if (!o.length || lugna) nasta = Math.random() < .7 || !sett && P.far > 2 ? slump(1, 28) : 1e9; } else if (!r.stop) stopp = null; }
+    if (r.stop !== stopp) { if (r.stop && r.open > .6) { stopp = r.stop; const lugna = o.length && tid > 25 && o.every(g => g.mode === 'patrol' && g.see < .1 && Math.abs(g.lx - P.lx) > 24); if (lugna && Math.random() < .45) for (const g of o) { g.mode = 'gone'; g.tr = g.start.tr; } if (!o.length || lugna) nasta = Math.random() < .7 || !sett && P.far > 0 ? slump(1, 28) : 1e9; } else if (!r.stop) stopp = null; }
     if (P.far >= 1 && !o.length && boss.mode === 'gone' && (nasta -= dt) < 0) { paTaget(); sett = true; nasta = 1e9; }
     if ((borta -= dt) < 0) { borta = slump(6, 16); const g = o.find(g => g.mode === 'patrol' && g.see < .05 && Math.abs(g.lx - P.lx) > 6); if (g && Math.random() < .35) for (const k of o) if (k.mode === 'patrol' && Math.abs(k.lx - g.lx) < 5) k.dn = -k.dn; } // ibland vänder de tvärt
   }

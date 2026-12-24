@@ -1,4 +1,4 @@
-# Plankaren, testversion 1.8
+# Plankaren, testversion 1.9
 
 - **Testläge för ChatGPT:** https://dontellm.github.io/plankan-test/?test
 - **Vanligt spel:** https://dontellm.github.io/plankan-test/
@@ -38,7 +38,7 @@ Fångad eller framme: slutsidan visar resultatet och en knapp för att börja om
 | Stationer | Odenplan, Rådmansgatan, Hötorget, T-Centralen, Gamla stan, Slussen |
 | Interaktion | Sätt dig, åk hiss, öppna bilen på Slussen med "Använd (E)" |
 | Hopp | Bara spärrarna går att hoppa över. Bänkar, väggar, räcken, automater och folk ska vara solida |
-| Händelser | Flickan i orange klänning som jagas i början på Odenplan, demonstrationer, matchtåg, stopp i tunneln, trasig rulltrappa, borttappad plånbok, slagsmål och polis. De slumpas |
+| Händelser | Flickan i orange klänning som jagas i början på T-Centralen, demonstrationer, matchtåg, stopp i tunneln, trasig rulltrappa, borttappad plånbok, slagsmål och polis. De slumpas |
 | BRONCOS | Gå fram till bandet på varje perrong och se om låttext och applåder kommer |
 
 Skriv för varje fel: station, plats (x, y, z), vad du tryckte, vad som hände och vad du väntade dig. Ta gärna en skärmbild.
