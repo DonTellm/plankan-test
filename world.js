@@ -1,6 +1,8 @@
 // Världen. Meter. x = längs spåret (öster +), z = tvärs (söder +), y = höjd över perrongen.
 // Måtten är avlästa ungefärligt: perrong 145 x 9 m, biljetthallar +3,6 m (öster) och +5,9 m (väster).
 const T = THREE, ST = [0, 420, 800, 1200, 1700, 2300], NAMES = ['Odenplan', 'Rådmansgatan', 'Hötorget', 'T-Centralen', 'Gamla stan', 'Slussen'], GS = 1700, END = 2300, E0 = 72.5, PW = 4.5, TZ = 6.2;
+// Gamla stan har smalare perronger, 7 meter mot 9. Spåren dras in en meter i en mjuk båge på var sida om stationen, och allt som rör perrongkanten följer med
+const indrag = x => { const k = Math.min(1, Math.max(0, (Math.abs(x - GS) - 110) / 105)); return 1 - k * k * (3 - 2 * k); };
 const BAS = [], floors = [], walls = [], lifts = [], gates = [], rooms = [], sites = [], belts = [], boards = [];
 const scene = new T.Scene(); scene.background = new T.Color(0x05080a); scene.fog = new T.Fog(0x0a0f12, 70, 300);
 
@@ -169,14 +171,14 @@ let bredN = 0;
 const HAL_G = [[-33.5, 1], [25.5, -1]], HAL_R = [[-19, 1], [7, -1]], TVA = i => i > 0 && i < 4;
 function reklam(x, y, s, w, h, m) { const f = s > 0 ? 'z-' : 'z+'; W.box('steel', x - w / 2 - .05, x + w / 2 + .05, y - h / 2 - .05, y + h / 2 + .05, s * 7.735, s * 7.8, 0xaeb6b9); W.sign(m, x, y, s * 7.73, w, h, f); }
 function platform(ox, name, wm, style) { // style: vault (valv), flat (lågt tak), out (utomhus)
-  const a = ox - E0, b = ox + E0, vaulted = style === 'vault', out = style === 'out', rod = style === 'rod', S = STIL[name] || {}, tc = ox === ST[3], top = z => TAK(ox, z);
+  const a = ox - E0, b = ox + E0, vaulted = style === 'vault', out = style === 'out', rod = style === 'rod', S = STIL[name] || {}, tc = ox === ST[3], top = z => TAK(ox, z), I = out ? 1 : 0;
   room(a, b, -7.6, 7.6, -1, out ? 3.9 : vaulted ? 5.8 : 4.9, out ? 0 : top);
-  const HB = 1.33, hal = tc ? (rod ? HAL_R : HAL_G).map(([u, d]) => { const l = rod ? 4.6 : 5.6; return { p: ox + u, d, q: ox + u + d * l, x0: ox + Math.min(u, u + d * l), x1: ox + Math.max(u, u + d * l) }; }).sort((m, n) => m.x0 - n.x0) : null, fot = tc && rod ? HAL_G.map(([u, d]) => [ox + Math.min(u, u + d * 11.6), ox + Math.max(u, u + d * 11.6)]) : [], upptaget = (m, n) => tc && (hal.some(h => n > h.x0 - .9 && m < h.x1 + .9) || fot.some(([p, q]) => n > p - .6 && m < q + .9)), runt = f => { let x = a; for (const h of hal) { f(x, h.x0, -9, 9); f(h.x0, h.x1, -9, -HB); f(h.x0, h.x1, HB, 9); x = h.x1; } f(x, b, -9, 9); }; if (hal) runt((p, q, z0, z1) => floor(p, q, Math.max(z0, -4.42), Math.min(z1, 4.42), 0)); else floor(a, b, -4.42, 4.42, 0); // trappan ner mot blå linjen
-  if (out) W.box('terr', a, b, -.15, 0, -4.05, 4.05); else if (hal) runt((p, q, z0, z1) => W.box(S.golv[0], p, q, -.15, 0, Math.max(z0, -4.05), Math.min(z1, 4.05), S.golv[1])); else W.box(S.golv[0], a, b, -.15, 0, -4.05, 4.05, S.golv[1]);
+  const HB = 1.33, hal = tc ? (rod ? HAL_R : HAL_G).map(([u, d]) => { const l = rod ? 4.6 : 5.6; return { p: ox + u, d, q: ox + u + d * l, x0: ox + Math.min(u, u + d * l), x1: ox + Math.max(u, u + d * l) }; }).sort((m, n) => m.x0 - n.x0) : null, fot = tc && rod ? HAL_G.map(([u, d]) => [ox + Math.min(u, u + d * 11.6), ox + Math.max(u, u + d * 11.6)]) : [], upptaget = (m, n) => tc && (hal.some(h => n > h.x0 - .9 && m < h.x1 + .9) || fot.some(([p, q]) => n > p - .6 && m < q + .9)), runt = f => { let x = a; for (const h of hal) { f(x, h.x0, -9, 9); f(h.x0, h.x1, -9, -HB); f(h.x0, h.x1, HB, 9); x = h.x1; } f(x, b, -9, 9); }; if (hal) runt((p, q, z0, z1) => floor(p, q, Math.max(z0, -4.42), Math.min(z1, 4.42), 0)); else floor(a, b, -4.42 + I, 4.42 - I, 0); // trappan ner mot blå linjen
+  if (out) W.box('terr', a, b, -.15, 0, -4.05 + I, 4.05 - I); else if (hal) runt((p, q, z0, z1) => W.box(S.golv[0], p, q, -.15, 0, Math.max(z0, -4.05), Math.min(z1, 4.05), S.golv[1])); else W.box(S.golv[0], a, b, -.15, 0, -4.05, 4.05, S.golv[1]);
   for (const s of [-1, 1]) {
-    W.box('col', a, b, -.15, 0, s * 4.05, s * PW, 0xdcd9cf); if (out) { W.box('stone', a, b, 0, .007, s * 3.42, s * 4.38, 0xd9d2c2); for (let k = 0; k < 3; k++) W.box('col', a, b, 0, .009, s * (2.92 + k * .13), s * (2.945 + k * .13), 0xa8915a); }
+    W.box('col', a, b, -.15, 0, s * (4.05 - I), s * (PW - I), 0xdcd9cf); if (out) { W.box('stone', a, b, 0, .007, s * 2.42, s * 3.38, 0xd9d2c2); for (let k = 0; k < 3; k++) W.box('col', a, b, 0, .009, s * (1.92 + k * .13), s * (1.945 + k * .13), 0xa8915a); }
     else { W.box('edge', a, b, 0, .008, s * 3.56, s * 4.4); W.box('col', a, b, 0, .007, s * 3.16, s * 3.56, 0x6a6760); for (let k = 0; k < 3; k++) W.box('steel', a, b, .007, .013, s * (3.23 + k * .12), s * (3.262 + k * .12), 0xb8a878); }
-    W.box('col', a, b, 0, .01, s * 4.38, s * PW, 0x9aa09f); W.box('col', a, b, -1.1, -.15, s * 4.2, s * 4.3, 0x24282a); track(a, b, s); if (out) continue;
+    W.box('col', a, b, 0, .01, s * (4.38 - I), s * (PW - I), 0x9aa09f); W.box('col', a, b, -1.1, -.15, s * (4.2 - I), s * (4.3 - I), 0x24282a); track(a, b, s, I); if (out) continue;
     const f = s > 0 ? 'z-' : 'z+', TH = vaulted ? 3 : top(7.8), H = vaulted ? 3 : 2.7, slu = name === 'Slussen', nm = x => W.sign(namnbricka(name), x, 1.75, s * 7.772, 1.15, .19, f);
     W.box('col', a, b, -1.1, -.2, s * 7.78, s * 7.9, 0x1d2123); for (const y of [-.42, -.52, -.62]) W.tube('col', [a, y, s * 7.74], [b, y, s * 7.74], .025, y < -.6 ? 0x6a3a2c : 0x15181a, 6);
     if (tc && s < 0) { W.box('conc', a, b, -.2, .2, s * 7.76, s * 7.9, 0x8a857b); for (let k = 0; k < 10; k++) W.box('kakel', a, b, .2 + k * .29, .2 + (k + 1) * .29, s * 7.8, s * 7.9, k % 2 ? 0x9b948a : 0xf2efe6); }
@@ -224,7 +226,7 @@ else { for (const s of [-1, 1]) for (let k = 0; k < 3; k++) W.soft('wood', x, x 
     if (vaulted || out) W.tube('steel', [x + 5.04, 0, 0], [x + 5.04, 2.52, 0], .035, 0x8f989c, 12), W.sign(nmCache(name), x + 5.04, 2.3, .06, 1.9, .36, 'z+'), W.sign(nmCache(name), x + 5.04, 2.3, -.06, 1.9, .36, 'z-');
   }
   if (!rod) for (const x of ox === GS ? [ox - 20, ox + 12, ox + 40] : [ox - 40, ox + 21, ox + 46]) for (const s of [-1, 1]) board(x, s, ox, out ? 4.05 : top(2.5));
-  for (let i = 0; i < 14; i++) { const x = ox - 62 + i * 9.1 + rnd() * 3, z = (i % 2 ? 1 : -1) * (tc ? 2.1 + rnd() * .9 : 1.5 + rnd() * 1.6); if (walls.some(w => w.cam !== 2 && w.y0 < 1 && w.y1 > 1 && w.x0 < x + .35 && w.x1 > x - .35 && w.z0 < z + .35 && w.z1 > z - .35)) { rnd(); continue; } person(W, x, 0, z, (i % 2 ? Math.PI : 0) + rnd() - .5, 0, i + ox / 20); wall(x - .25, x + .25, 0, 1.7, z - .25, z + .25, 2); }
+  for (let i = 0; i < 14; i++) { const x = ox - 62 + i * 9.1 + rnd() * 3, z = (i % 2 ? 1 : -1) * (tc ? 2.1 + rnd() * .9 : 1.5 + rnd() * (out ? .9 : 1.6)); if (walls.some(w => w.cam !== 2 && w.y0 < 1 && w.y1 > 1 && w.x0 < x + .35 && w.x1 > x - .35 && w.z0 < z + .35 && w.z1 > z - .35)) { rnd(); continue; } person(W, x, 0, z, (i % 2 ? Math.PI : 0) + rnd() - .5, 0, i + ox / 20); wall(x - .25, x + .25, 0, 1.7, z - .25, z + .25, 2); }
 }
 // Varje station har sin egen skylt
 const NS = { 'Slussen': ['#1d2a5c', '#f2c51b', 1], 'Odenplan': ['#17191c', '#3f9b46', 0], 'Rådmansgatan': ['#1f2f86', '#e8c04a', 1], 'Hötorget': ['#1b2750', '#c9ccd2', 1], 'T-Centralen': ['#141618', '#3f9b46', 0], 'Gamla stan': ['#35332f', '#35332f', 0], 'Kungsgatan': ['#1b2750', '#c9ccd2', 1] };
@@ -237,7 +239,7 @@ function board(x, s, ox, top) { // avgångstavla
   W.box('col', x - .08, x + .08, 2.7, 3.5, s * 2.5 - 1.45, s * 2.5 + 1.45, 0x15191b); W.box('col', x - .03, x + .03, 3.5, top, s * 2.5 - .03, s * 2.5 + .03, 0x30363a);
   boards.push({ c, t, s, ox, last: '' });
 }
-function track(a, b, s) { const p = Math.min(a, b), q = Math.max(a, b), z = s * TZ; W.box('col', p, q, -1.2, -1.1, s * 4.3, s * 7.8, 0x2b2723); // grusbädd med lite högre kanter
+function track(a, b, s, d = 0) { const p = Math.min(a, b), q = Math.max(a, b), z = s * (TZ - d); W.box('col', p, q, -1.2, -1.1, s * (4.3 - d), s * (7.8 - d), 0x2b2723); // grusbädd med lite högre kanter
   for (const o of [-1, 1]) W.q('ballast', [p, -1.1, z + o * 1.18], [q, -1.1, z + o * 1.18], [q, -.98, z + o * 1.58], [p, -.98, z + o * 1.58], 0x3a342e);
   for (const r of [-.72, .72]) { W.box('conc', p, q, -1.1, -1.075, z + r - .07, z + r + .07, 0x4a2f20); W.box('conc', p, q, -1.075, -.975, z + r - .015, z + r + .015, 0x4a2f20); W.box('steel', p, q, -.978, -.945, z + r - .036, z + r + .036, 0xc9cdce); }
   for (let x = p; x < q; x += 1.6) for (const e of [0, .8]) W.box('conc', x + e, x + e + .24, -1.12, -1.055, z - 1.2, z + 1.2, 0x6e685f);
@@ -372,7 +374,7 @@ function gamlaStan() {
   const ox = GS, X = u => ox + u, H = -4.4, hs = E0 + 7.7, gu = hs + 9, he = hs + 24, C = -1.5, z0 = -8, z1 = 8;
   const solid = (m, a, b, y0, y1, p, q, c, cam) => { W.box(m, X(a), X(b), y0, y1, p, q, c); wall(X(a), X(b), y0, y1, p, q, cam); };
   floor(X(E0), X(hs), -2.6, 2.6, 0, H).lag = true; for (let i = 0; i < 27; i++) { const d = 7.7 / 27, y = (i + 1) * H / 27; W.box('col', X(E0 + i * d), X(E0 + (i + 1) * d), H - .2, y, -2.6, 2.6, i % 2 ? 0xb9b8b1 : 0xc4c3bc); W.box('col', X(E0 + i * d) - .02, X(E0 + i * d) + .05, y - .02, y + .01, -2.6, 2.6, 0x555a5c); }
-  for (const s of [-1, 1]) { solid('turk', E0, hs, H, 0, s * 2.6, s * 2.7); solid('glass', E0, hs + .4, 0, 1.1, s * 2.6, s * 2.68, 0, 1); solid('col', E0 - .05, E0 + .05, 0, 1.1, s * 2.6, s * 4.5, 0x3d4a50, 1); W.box('col', X(E0), X(hs + .4), 1.1, 1.17, s * 2.58, s * 2.7, 0x3d4a50); W.box('col', X(E0), X(hs + .5), -.12, 0, s * 2.7, s * 4.5, 0x6b7072); }
+  for (const s of [-1, 1]) { solid('turk', E0, hs, H, 0, s * 2.6, s * 2.7); solid('glass', E0, hs + .4, 0, 1.1, s * 2.6, s * 2.68, 0, 1); solid('col', E0 - .05, E0 + .05, 0, 1.1, s * 2.6, s * 3.5, 0x3d4a50, 1); W.box('col', X(E0), X(hs + .4), 1.1, 1.17, s * 2.58, s * 2.7, 0x3d4a50); W.box('col', X(E0), X(hs + .5), -.12, 0, s * 2.7, s * 3.5, 0x6b7072); }
   solid('glass', hs + .35, hs + .42, 0, 1.1, -2.6, 2.6, 0, 1); W.box('turk', X(hs - 1.2), X(hs), C, 0, -2.6, 2.6);
   room(X(E0 - .1), X(hs - 1.1), -2.5, 2.5, H, 3.8); room(X(hs - 1.3), X(he), z0, z1, H, C - .1);
   floor(X(hs), X(he), z0, z1, H); W.box('hallfloor', X(hs), X(he), H - .2, H, z0, z1); W.box('ceil', X(hs), X(he), C, C + .1, z0, z1);
@@ -394,17 +396,17 @@ function sky() { const t = GFX.wrap(GFX.cv(1024, 512, (g, w, h) => { const k = g
 const SKY = sky();
 // Den andra perrongen bredvid, med röda linjens och gröna linjens spår emellan
 function perrongB(x0, x1) { const a = GS - E0, b = GS + E0, m = 15.9;
-  for (const z of [9.7, 22.1]) { W.box('col', x0, x1, -1.12, -1.08, z - 1.7, z + 1.7, 0x2b2723); for (const r of [-.72, .72]) W.box('col', x0, x1, -1.08, -.93, z + r - .04, z + r + .04, 0x8d8a86); for (let x = x0; x < x1; x += 1.6) W.box('col', x, x + .3, -1.08, -1.02, z - 1.1, z + 1.1, 0x3d3833); }
-  W.box('terr', a, b, -.15, 0, 11.9, 19.9); W.box('col', a, b, -1.12, -.15, 11.75, 20.05, 0x24282a); for (const s of [-1, 1]) { W.box('stone', a, b, -.15, .007, m + s * 3.42, m + s * 4.45, 0xd9d2c2); for (let k = 0; k < 3; k++) W.box('col', a, b, 0, .009, m + s * (2.92 + k * .13), m + s * (2.945 + k * .13), 0xa8915a); }
+  for (const z of [10.7, 21.1]) { W.box('col', x0, x1, -1.12, -1.08, z - 1.7, z + 1.7, 0x2b2723); for (const r of [-.72, .72]) W.box('col', x0, x1, -1.08, -.93, z + r - .04, z + r + .04, 0x8d8a86); for (let x = x0; x < x1; x += 1.6) W.box('col', x, x + .3, -1.08, -1.02, z - 1.1, z + 1.1, 0x3d3833); }
+  W.box('terr', a, b, -.15, 0, 12.9, 18.9); W.box('col', a, b, -1.12, -.15, 12.6, 19.2, 0x24282a); for (const s of [-1, 1]) { W.box('stone', a, b, -.15, .007, m + s * 2.42, m + s * 3.45, 0xd9d2c2); for (let k = 0; k < 3; k++) W.box('col', a, b, 0, .009, m + s * (1.92 + k * .13), m + s * (1.945 + k * .13), 0xa8915a); }
   for (let x = a + 8; x < b - 4; x += 12) { W.tube('paint', [x, 0, m], [x, 4.1, m], .15, 0x8fa698, 12); W.box('col', x - .09, x + .09, -1.1, 4.1, 7.86, 8.04, 0x2b3134); W.box('paint', x + 2, x + 4.4, -1.1, -.05, 7.8, 8.1, 0x7e3a29); W.box('paint', x + 6.6, x + 9, -1.1, -.05, 7.8, 8.1, 0x7e3a29); }
   for (let x = a + 14; x < b - 10; x += 24) { for (let k = 0; k < 5; k++) W.box('wood', x, x + 2.4, .43, .47, m - .3 + k * .12, m - .2 + k * .12, 0x7a4a2c); for (const e of [.3, 2.1]) W.box('steel', x + e - .03, x + e + .03, 0, .43, m - .25, m + .25, 0x8f989c); }
   for (let x = a + 26; x < b; x += 36) for (const s of [-1, 1]) { W.box('col', x - 1.35, x + 1.35, 3.02, 3.52, m - .1, m + .1, 0x141618); W.sign(nmCache('Gamla stan'), x, 3.27, m + s * .105, 2.6, .46, s > 0 ? 'z+' : 'z-'); }
-  for (let i = 0; i < 9; i++) person(W, a + 12 + i * 14.3 + rnd() * 5, 0, m + (i % 2 ? 1 : -1) * (1.4 + rnd() * 1.4), i * 2.1, 0, i * 3 + 1);
+  for (let i = 0; i < 9; i++) person(W, a + 12 + i * 14.3 + rnd() * 5, 0, m + (i % 2 ? 1 : -1) * (1 + rnd() * 1.2), i * 2.1, 0, i * 3 + 1);
   for (let x = a + 26; x < b; x += 36) for (const s of [-1, 1]) { W.box('col', x - 1.35, x + 1.35, 3.02, 3.52, -.1, .1, 0x141618); W.sign(nmCache('Gamla stan'), x, 3.27, s * .105, 2.6, .46, s > 0 ? 'z+' : 'z-'); } }
 function city() { // broar, vatten och husen runt Gamla stan
   const a = 1480, b = 1950, Y = -6;
-  for (const [p, q] of [[a, GS - E0], [GS + E0, b]]) for (const s of [-1, 1]) track(p, q, s);
-  W.box('col', a, GS - E0, -1.3, -1.12, -8.4, 8.4, 0x55595a); W.box('col', GS + E0 + 34, b, -1.3, -1.12, -8.4, 8.4, 0x55595a); W.box('col', GS - E0, GS + E0 + 34, -1.3, -1.12, -8.4, -4.3, 0x55595a); W.box('col', GS - E0, GS + E0 + 34, -1.3, -1.12, 4.3, 8.4, 0x55595a);
+  for (const [p, q] of [[a, GS - E0], [GS + E0, b]]) for (const s of [-1, 1]) for (let x = p; x < q - .01; x += 4) { const e = Math.min(q, x + 4); track(x, e, s, indrag((x + e) / 2)); }
+  W.box('col', a, GS - E0, -1.3, -1.12, -8.4, 8.4, 0x55595a); W.box('col', GS + E0 + 34, b, -1.3, -1.12, -8.4, 8.4, 0x55595a); W.box('col', GS - E0, GS + E0 + 34, -1.3, -1.12, -8.4, -3.3, 0x55595a); W.box('col', GS - E0, GS + E0 + 34, -1.3, -1.12, 3.3, 8.4, 0x55595a);
   W.box('col', a, b, -1.3, -1.12, 8.4, 24.2, 0x55595a); perrongB(a, b);
   for (const s of [-1, 1]) { W.box('col', GS - 90, b, Y, -1.3, s * 8.1, s * 8.4, 0x8a8378); const z8 = s < 0 ? -8.3 : 24.1; W.box('col', a, b, -1.12, -.2, z8 - .1, z8 + .1, 0x7a7f80); for (let x = a; x < b; x += 3) W.box('col', x, x + .08, -.2, .6, z8 - .04, z8 + .04, 0x3d4a50); W.box('col', a, b, .56, .64, z8 - .04, z8 + .04, 0x3d4a50); }
   for (let x = a + 12; x < GS - 95; x += 22) W.box('col', x, x + 2, Y - 1, -1.3, -7, 23, 0x8a8378);
@@ -462,5 +464,5 @@ const SLUT = site(END, 1, { wm: 'marin', hm: 'grey', lin: 1, fl: 'storgolv', flc
 { const bild = n => signMat(640, 470, g => { g.fillStyle = '#0a1536'; g.fillRect(0, 0, 640, 470); const v = (x, y) => Math.sin(x * .011 + n * 2.1) + Math.sin(y * .017 - x * .006 + n) + .7 * Math.sin((x + y) * .021 + n * 4); for (let j = 0; j < 30; j++) for (let i = 0; i < 40; i++) { const x = i * 16, y = j * 16, q = v(x, y); g.fillStyle = q > 1.35 ? (n === 1 ? '#c8452e' : '#e9e2d0') : q > .35 ? '#2f6fe0' : q > -.6 ? '#1c48b4' : '#122a72'; g.beginPath(); if ((i + j) % 2) { g.moveTo(x + 1, y + 1); g.lineTo(x + 15, y + 1); g.lineTo(x + 8, y + 14); } else { g.moveTo(x + 1, y + 15); g.lineTo(x + 15, y + 15); g.lineTo(x + 8, y + 2); } g.fill(); } const k = g.createLinearGradient(0, 0, 0, 90); k.addColorStop(0, '#000000d0'); k.addColorStop(1, '#00000000'); g.fillStyle = k; g.fillRect(0, 0, 640, 90); g.fillStyle = '#000000a0'; g.fillRect(0, 0, 16, 470); });
   const B_ = [0, 1, 2].map(bild); let n = 0; for (let x = END - E0 + 5; x < END + E0 - 3; x += 9) { W.box('col', x - 1.75, x + 1.75, .28, 2.72, 7.785, 7.8, 0x23262a); W.sign(B_[n++ % 3], x, 1.5, 7.78, 3.36, 2.34, 'z-'); } }
 tunnel(-370, -WEST.he - 12); for (let i = 0; i < 4; i++) tunnel(ST[i] + sites.find(s => s.ox === ST[i] && s.dir > 0).he + 12, i < 3 ? ST[i + 1] - sites.find(s => s.ox === ST[i + 1] && s.dir < 0).he - 12 : 1480); tunnel(1950, END - E0); tunnel(SLUT.X(SLUT.he + 12), END + 370);
-for (let i = 4; i < 6; i++) { wall(ST[i] - E0 - .1, ST[i] - E0, 0, i !== 4 ? 5 : 1.1, -5, 5, i !== 4 ? 0 : 1); if (i === 4) W.box('col', GS - E0 - .08, GS - E0, 0, 1.1, -4.5, 4.5, 0x3d4a50); }
+for (let i = 4; i < 6; i++) { wall(ST[i] - E0 - .1, ST[i] - E0, 0, i !== 4 ? 5 : 1.1, -5, 5, i !== 4 ? 0 : 1); if (i === 4) W.box('col', GS - E0 - .08, GS - E0, 0, 1.1, -3.5, 3.5, 0x3d4a50); }
 // Husens yta byggs i konst.js, när konsten är på plats

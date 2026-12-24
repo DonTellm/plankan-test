@@ -94,7 +94,7 @@ function stepBoss(dt) {
 function resetGuards() { call = null; resetAll(); bossGone(); bossN = 0; pickChecks(); for (const g of guards) { if (g.tr) { g.late = true; g.mode = 'gone'; } if (g.line) g.mode = 'gone'; } }
 function resetAll() { CK.tag = false; for (const g of guards) Object.assign(g, g.start, { lz: 0, see: 0, mode: 'patrol', lost: 0, wait: 0, off: 0, fed: false, stun: 0, cool: 0, tip: 0, asked: false, runT: 0, near: false }); }
 function gfree(x, y, z) {
-  if (Math.abs(z) > 4.3 && Math.abs(y) < 1) return false;
+  if (Math.abs(z) > 4.3 - indrag(x) && Math.abs(y) < 1) return false;
   for (const b of walls) if (b.cam !== 2 && !(b.low && b.off) && x + .24 > b.x0 && x - .24 < b.x1 && z + .24 > b.z0 && z - .24 < b.z1 && y < b.y1 - .03 && y + 1.7 > b.y0) return false;
   return !!ground(x, y, z);
 }
@@ -123,7 +123,7 @@ function chase(g, dt, sp = g.sp) {
   if (!P.tr && tcx(g.x) && (P.y < -.8 && g.y > -8 || nere(g.y))) { if (P.y < -8) { g.lost += dt * 1.5; return; } if (Math.abs(P.y - g.y) > .8) { viaRod(g, P.y < g.y, sp, dt); return; } goTowards(g, P.x, P.z, sp, dt); return; }
   if (P.tr && nere(g.y)) { g.lost += dt; viaRod(g, false, sp, dt); return; }
   if (P.tr) { const r = P.tr, d = nearDoor(r, g.x), sd = Math.sign(r.z); if (r.open < .8 || r.left < 1.3 || Math.abs(g.y) > .8) return; // hoppa på efter
-    goTowards(g, d, sd * 4.05, sp, dt); if (Math.abs(g.x - d) < .4 && Math.abs(g.z) > 3.7) { g.off = g.z - r.z; g.tr = r; g.lx = g.x - r.x; g.lz = 0; g.dn = 1; g.st = 0; } return; }
+    goTowards(g, d, sd * (4.05 - indrag(g.x)), sp, dt); if (Math.abs(g.x - d) < .4 && Math.abs(g.z) > 3.7 - indrag(g.x)) { g.off = g.z - r.z; g.tr = r; g.lx = g.x - r.x; g.lz = 0; g.dn = 1; g.st = 0; } return; }
   if (Math.abs(P.y - g.y) > .8) viaStairs(g, Math.abs(P.y) > Math.abs(g.y), P.x, sp, dt); else goTowards(g, P.x, P.z, sp, dt);
 }
 // Kontrollanterna på tåget tar varsin sida och kollar biljetten hos varenda en i vagnen, både de som sitter och de som står
@@ -156,7 +156,7 @@ function stepGuards(dt) {
       const run = P.sp > (P.tr ? 4 : 5) && same && (d < 14); g.runT = run ? g.runT + dt : Math.max(0, g.runT - dt * 2);
       const backup = same && !g.fed && boss.mode === 'chase' && Math.abs(boss.x - P.x) < 12; if (g.runT > (g.asked ? .45 : 1.5) || backup) { for (const q of guards) if (q.mode === 'follow' && Math.abs(q.x - g.x) < 6) { q.mode = 'chase'; q.lost = 0; q.near = false; } if (!backup) say('Du springer. Då jagar de dig!', 2); continue; }
       if (g.tr && same) { const m = P.lx - g.lx, keep = g.cool > 0 ? 1.5 + (g.st || 0) * .7 : 1.1; if (Math.abs(m) > keep) { g.lx += Math.sign(m) * Math.min(Math.abs(m) - keep, dt * 2.6); g.walk += dt * 4; } g.want = m > 0 ? -Math.PI / 2 : Math.PI / 2; if (d < 1.6 && !P.run && canArgue(g) && !g.cool && !(P.tr.stop && P.tr.open > .1)) { startArgue(g); return; } }
-      else if (g.tr) { const r = g.tr; if (r.open > .8 && !P.tr) { const m = nearDoor(r, g.x) - g.x; if (Math.abs(m) > .1) { g.lx += Math.sign(m) * Math.min(Math.abs(m), dt * 3); g.walk += dt * 5; } else { const sd = Math.sign(r.z); g.off = r.z - sd * 4.1; g.z = sd * 4.1; g.x = r.x + g.lx; g.y = 0; g.tr = null; g.ox = r.stop ? r.stop.ox : ST[at_(g.x)]; g.path = round(g.ox, 0); g.i = 0; } } }
+      else if (g.tr) { const r = g.tr; if (r.open > .8 && !P.tr) { const m = nearDoor(r, g.x) - g.x; if (Math.abs(m) > .1) { g.lx += Math.sign(m) * Math.min(Math.abs(m), dt * 3); g.walk += dt * 5; } else { const sd = Math.sign(r.z); g.z = sd * (4.1 - indrag(r.x)); g.off = r.z - g.z; g.x = r.x + g.lx; g.y = 0; g.tr = null; g.ox = r.stop ? r.stop.ox : ST[at_(g.x)]; g.path = round(g.ox, 0); g.i = 0; } } }
       else if (P.tr || !same || d > 1.35 + (g.x > P.x ? .5 : 0)) chase(g, dt, d < 4 ? 3 : 3.6); else g.want = Math.atan2(-dx, -dz);
       if (!g.asked && g.tr && same && paid && d < 2.2) { for (const q of guards) if (q.mode === 'follow' && Math.abs(q.x - g.x) < 6) q.asked = true; } // frågar bara ombord
       const cut = g.tr !== P.tr && (g.tr ? g.tr.open < .1 : P.tr.open < .1); g.lost = cut ? 9 : !paid || d > 13 ? g.lost + dt : Math.max(0, g.lost - dt);
@@ -164,7 +164,7 @@ function stepGuards(dt) {
     } else if (g.mode === 'chase') {
       hunted = true; if (g.boss) P.boss = true;
       if (g.tr && same) { const m = P.lx - g.lx; g.lx += Math.sign(m) * Math.min(Math.abs(m), dt * (g.boss ? 3.2 : 3)); g.want = m > 0 ? -Math.PI / 2 : Math.PI / 2; g.walk += dt * 6.5; }
-      else if (g.tr) { const r = g.tr; if (r.open > .8 && !P.tr) { const m = nearDoor(r, g.x) - g.x; if (Math.abs(m) > .1) { g.lx += Math.sign(m) * Math.min(Math.abs(m), dt * 3.5); g.walk += dt * 6.5; } else { const sd = Math.sign(r.z); g.off = r.z - sd * 4.1; g.z = sd * 4.1; g.x = r.x + g.lx; g.y = 0; g.tr = null; g.ox = r.stop ? r.stop.ox : ST[at_(g.x)]; g.path = round(g.ox, 0); g.i = 0; } } } // hoppar av efter dig
+      else if (g.tr) { const r = g.tr; if (r.open > .8 && !P.tr) { const m = nearDoor(r, g.x) - g.x; if (Math.abs(m) > .1) { g.lx += Math.sign(m) * Math.min(Math.abs(m), dt * 3.5); g.walk += dt * 6.5; } else { const sd = Math.sign(r.z); g.z = sd * (4.1 - indrag(r.x)); g.off = r.z - g.z; g.x = r.x + g.lx; g.y = 0; g.tr = null; g.ox = r.stop ? r.stop.ox : ST[at_(g.x)]; g.path = round(g.ox, 0); g.i = 0; } } } // hoppar av efter dig
       else chase(g, dt);
       if (d < (g.tr && !g.boss && !g.fed ? 1.5 : .85) && same && (paid || g.line) && !(P.run && !g.boss && d > .5)) { if (canArgue(g)) { startArgue(g); hunted = false; return; } caught(g); return; }
       const cut = g.tr !== P.tr && (g.tr ? g.tr.open < .1 : P.tr.open < .1); // dörrarna gick igen emellan er

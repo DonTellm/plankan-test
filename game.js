@@ -30,7 +30,7 @@ function walk(dx, dz) {
   if (P.tr) { const r = P.tr, side = r.z < 0 ? 1 : -1; let nx = P.lx + dx; if (Math.abs(nx) < INNE && Math.abs(P.lz) <= seatGap(nx) + .001) P.lx = nx; else if (Math.abs(P.lz) > .26 && seatGap(nx) < 1) P.lz *= .85;
     let nz = P.lz + dz, m = seatGap(P.lx); const at = r.open > .8 && DOORS.some(d => Math.abs(P.lx - d) < .42); if (Math.abs(nz) > m && !(at && Math.sign(nz) === side)) nz = Math.sign(nz) * m; P.lz = nz; P.x = r.x + P.lx; P.z = r.z + P.lz;
     if (Math.abs(P.lz) > 1.58) { P.tr = null; say(NAMES[at_(P.x)]); } return; }
-  const free = (x, z) => { if (solid(x, z)) return false; if (ground(x, P.y, z)) return true; return Math.abs(P.y) < .4 && Math.abs(z) > 4.3 && Math.abs(z) < 5.2 && !!doorAt(x, z); };
+  const free = (x, z) => { if (solid(x, z)) return false; if (ground(x, P.y, z)) return true; return Math.abs(P.y) < .4 && Math.abs(z) > 4.3 - indrag(x) && Math.abs(z) < 5.2 - indrag(x) && !!doorAt(x, z); };
   // Står en resenär i vägen glider du runt i stället för att tvärstanna
   const l = Math.hypot(dx, dz), who = l > 1e-5 && !free(P.x + dx, P.z + dz) && walls.find(w => { if (w.cam !== 2 || w.band || P.y < w.y0 - .5 || P.y > w.y1) return false; const X = (w.x0 + w.x1) / 2 - P.x, Z = (w.z0 + w.z1) / 2 - P.z; return Math.hypot(X, Z) < 1.1 && X * dx + Z * dz > 0; });
   if (who) { const X = (who.x0 + who.x1) / 2 - P.x, Z = (who.z0 + who.z1) / 2 - P.z, s = X * dz - Z * dx > 0 ? 1 : -1;
@@ -39,13 +39,13 @@ function walk(dx, dz) {
   // Rakt på en räckeskant eller stolpe: glid åt den sida där det är fritt i stället för att fastna
   if (l > 1e-5 && Math.hypot(P.x - ox, P.z - oz) < l * .35) { const ux = dx / l, uz = dz / l, o = P.edge && P.edge.t > 0 ? [P.edge.k] : [1, -1]; let b = 0, m = 9; for (const k of o) for (let q = .06; q <= .72; q += .06) { const sx = -uz * k * q, sz = ux * k * q; if (!free(P.x + sx, P.z + sz)) break; if (free(P.x + sx + ux * .35, P.z + sz + uz * .35)) { if (q < m) { m = q; b = k; } break; } }
     if (b) { const w = Math.min(l * .8, m + .02), sx = -uz * b * w, sz = ux * b * w; if (free(P.x + sx, P.z + sz)) { P.x += sx; P.z += sz; P.edge = { k: b, t: 12 }; } } } if (P.edge) P.edge.t--;
-  if (Math.abs(P.y) < .6 && Math.abs(P.z) > 4.42 && Math.abs(P.x - ST[at_(P.x)]) < E0) { const r = doorAt(P.x, P.z); if (!r) P.z = Math.sign(P.z) * 4.4; else if (Math.abs(P.z) > 4.76) { P.tr = r; P.lx = P.x - r.x; P.lz = P.z - r.z; } }
+  if (Math.abs(P.y) < .6 && Math.abs(P.z) > 4.42 - indrag(P.x) && Math.abs(P.x - ST[at_(P.x)]) < E0) { const r = doorAt(P.x, P.z); if (!r) P.z = Math.sign(P.z) * (4.4 - indrag(P.x)); else if (Math.abs(P.z) > 4.76 - indrag(P.x)) { P.tr = r; P.lx = P.x - r.x; P.lz = P.z - r.z; } }
 }
 // Hamnar du inne i en hissdörr, bänk eller ett räcke flyttas du till närmaste fria plats, helst på samma höjd
 function loosen(dt) {
   // glid mjukt ut till den fria platsen i stället för att hoppa dit
   if (P.loss) { const q = P.loss, X = q.x - P.x, Z = q.z - P.z, l = Math.hypot(X, Z), m = Math.min(l, dt * 5); q.t -= dt; if (P.tr || P.seat || q.t < 0) P.loss = null; else { if (l > 1e-4) { P.x += X / l * m; P.z += Z / l * m; } if (l - m < .01) P.loss = null; return; } }
-  if (P.tr || P.seat || !(hit(P.x, P.y, P.z) || !ground(P.x, P.y, P.z) && !(Math.abs(P.y) < .4 && Math.abs(P.z) > 4.3))) { P.fast = 0; return; }
+  if (P.tr || P.seat || !(hit(P.x, P.y, P.z) || !ground(P.x, P.y, P.z) && !(Math.abs(P.y) < .4 && Math.abs(P.z) > 4.3 - indrag(P.x)))) { P.fast = 0; return; }
   if ((P.fast = (P.fast || 0) + dt) < .05) return;
   for (const drop of [.6, 9]) for (let r = .08; r < 2.6; r += .08) for (let k = 0; k < 16; k++) { const a = k / 8 * Math.PI, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, g = ground(x, P.y, z); if (g && P.y - g.h < drop && !hit(x, P.y, z)) { P.loss = { x, z, t: 1 }; P.fast = 0; return; } }
 }
@@ -129,7 +129,7 @@ function clear(x, y, z) {
   if (P.tr) return Math.abs(z - P.tr.z) < 1.22 && y > .1 && Math.abs(x - P.tr.x) < HL - 1;
   let ok = false; for (const r of rooms) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && y > r.y0 + .1) { let c = r.y1; if (r.sl) c = r.sl[1] + (r.sl[3] - r.sl[1]) * Math.min(1, Math.max(0, (x - r.sl[0]) / (r.sl[2] - r.sl[0]))); else if (r.arch) c = Math.min(c, r.arch(z) - .22); if (y < c) { ok = true; break; } }
   if (!ok) return false; for (const b of walls) if (!b.cam && x > b.x0 - .12 && x < b.x1 + .12 && y > b.y0 - .1 && y < b.y1 + .1 && z > b.z0 - .12 && z < b.z1 + .12) return false;
-  const g = ground(x, y, z); if (g && y < g.h + .2) return false; if (Math.abs(z) > 4.5 && Math.abs(z) < 9 && y < 2.9 && y > -1.3) for (const r of trains) if (Math.sign(r.z) === Math.sign(z) && Math.abs(x - r.x) < HL + 1) return false; return true;
+  const g = ground(x, y, z); if (g && y < g.h + .2) return false; if (Math.abs(z) > 4.5 - indrag(x) && Math.abs(z) < 9 && y < 2.9 && y > -1.3) for (const r of trains) if (Math.sign(r.z) === Math.sign(z) && Math.abs(x - r.x) < HL + 1) return false; return true;
 }
 let cd = 3, lyft = 0, ly = null, boj = 0, luft = 0, sank = 0, duck = 0;
 let axel = 0; const AX = [0, 0];

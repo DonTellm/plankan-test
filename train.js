@@ -191,7 +191,7 @@ function sched(t) {
   if (k < g.dw) { if (g.ox !== undefined) open = Math.min(smooth((k - .8) / 1), 1 - smooth((k - (g.dw - 1.8)) / 1)); }
   else { const m = k - g.dw; if (m < g.ta) { v = ACC * m; s += v * m / 2; } else if (m < g.ta + g.tc) { v = g.v; s += g.v * g.ta / 2 + v * (m - g.ta); } else { const r = g.run - m; v = ACC * r; s += g.d - ACC * r * r / 2; } }
   const east = s < HALF, r = east ? s : s - HALF, side = (east ? -1 : 1) * (2 * smooth(r / 60) - 1);
-  return { x: east ? r - TURN : END + TURN - r, z: side * TZ, v, open, left: g.dw - 1.8 - k, stop: k < g.dw && g.ox !== undefined ? g : null, dir: east ? 1 : -1 };
+  const X = east ? r - TURN : END + TURN - r; return { x: X, z: side * (TZ - indrag(X)), v, open, left: g.dw - 1.8 - k, stop: k < g.dw && g.ox !== undefined ? g : null, dir: east ? 1 : -1 };
 }
 const NT = 7, trains = [];
 for (let i = 0; i < NT; i++) { const G = TR.clone(); TR.children.forEach((c, k) => { const q = G.children[k]; q.kind = c.kind; q.npc = c.npc; q.li = c.li; q.sitter = c.sitter; }); scene.add(G); trains.push({ G, lykt: [0, 1].map(k => G.getObjectByName('lykt' + k)), off: i * PERIOD / NT, d: [-1, 1].map(s => [-1, 1].map(d => G.getObjectByName(`d${s}${d}`))) }); }

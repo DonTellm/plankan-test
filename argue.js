@@ -40,7 +40,7 @@ function closeArgue() { tj = null; $('tj').hidden = true; $('hud').classList.rem
 // Vakten står vid dörren bredvid din när tåget rullar in och kliver på när den öppnas
 function postBoss(r, ox) { const angry = call && call.angry, away = call ? call.side : 1;
   const sd = Math.sign(r.z), D = DOORS.slice().sort((a, b) => Math.abs(a - P.lx) - Math.abs(b - P.lx)), mine = D[0], side = ox === GS || ox === END ? -1 : Math.abs(mine) > 25 ? Math.sign(mine) : -away; // aldrig mellan dig och den långa vägen ut
-  const lx = (angry ? D.find(d => Math.abs(d - mine) > 5 && Math.abs(d - mine) < 8 && Math.sign(d - mine) !== side) : undefined) ?? D.find(d => Math.abs(d - mine) > 5 && Math.sign(d - mine) === side) ?? D.find(d => Math.abs(d - mine) > 12), x = ox + lx, z = sd * 3.6;
+  const lx = (angry ? D.find(d => Math.abs(d - mine) > 5 && Math.abs(d - mine) < 8 && Math.sign(d - mine) !== side) : undefined) ?? D.find(d => Math.abs(d - mine) > 5 && Math.sign(d - mine) === side) ?? D.find(d => Math.abs(d - mine) > 12), x = ox + lx, z = sd * (3.6 - indrag(ox));
   for (const q of guards) if (!q.tr && !q.boss && q.ox === ox && Math.abs(q.y) < .5 && q.mode !== 'chase') q.mode = 'gone'; // vakten har tagit över stationen
   Object.assign(boss, boss.start, { x, z, y: 0, ox, path: round(ox, z > 0 ? 1 : 0), i: 0, mode: 'post', tr: null, lost: 0, see: 0, wait: 0, react: 0, out: false, off: 0, face: sd < 0 ? 0 : Math.PI, want: undefined, side: 0 }); bossLeft = 60; bossN++;
 }

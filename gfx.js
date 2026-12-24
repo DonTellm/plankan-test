@@ -27,11 +27,12 @@ vec3 djupljus(vec3 p, vec3 n0, out float lvl){
   float puls=.5+.5*cos(p.z*1.7453)*step(9.2,p.z), smal=.4+.26*max(n.y,0.)+.06*abs(n0.x)+.13*max(-n.y,0.)+.07*puls;
   return mix(rum,smal*vec3(1.,.965,.9),dC); }
 float djupglans(vec3 p, vec3 rr, float ra){ float t0=(dZ.y-p.y)/max(rr.y,.02), t=clamp(t0,0.,60.), w=.1+t*ra*ra*1.15, rl=mix(rr.z,rr.x,dL.y), rs=mix(rr.x,rr.z,dL.y), a=(abs(dL.x+rl*t)-dZ.z)/w; return (1.-dC)*exp(-a*a)*.13/w*(1.+.6*cos((dL.z+rs*t)*2.2)*exp(-w*1.2))*dZ.w*step(.02,rr.y)*step(0.,t0)*step(t0,60.); }
+float inz(vec3 p){ float z=abs(p.z); return z+(1.-smoothstep(110.,215.,abs(p.x-1700.)))*step(3.3,z)*step(z,7.3)*step(-1.35,p.y); }
 vec3 placeLight(vec3 p, vec3 n, out float lvl){
   float ox = p.x<210.?0.:p.x<610.?420.:p.x<1000.?800.:p.x<1450.?1200.:p.x<2020.?1700.:2300., dx=abs(p.x-ox);
   vec3 warm=vec3(1.,.965,.9); float ly = ox<1.?5.1:ox>1450.&&ox<2020.?4.4:4.3, lz=ox<1.?2.5:ox>1450.&&ox<2020.?2.3:3.4, e=0.; vec3 golv=ox<1.?vec3(.95,.97,1.):ox<500.?vec3(1.,.92,.76):ox<900.?vec3(.96,.9,.82):ox<1300.?vec3(1.,.95,.85):vec3(1.,.86,.62);
   for(int i=0;i<2;i++){ vec2 L=vec2((i==0?-lz:lz)-p.z, ly-p.y); float d=length(L); e+=max(dot(n.yz,vec2(L.y,L.x))/d*.86+.14,0.)/(d+.35)*(1.+.3*cos((p.x-ox+66.8)*1.0472)/(1.+d*.32)); }
-  float zt=abs(p.z), tr=length(vec2(7.5-zt,2.8-p.y));
+  float zt=inz(p), tr=length(vec2(7.5-zt,2.8-p.y));
   float plat=e*(ox<1.?1.9:1.95)+.035+.03*n.y+.05/(tr*tr+.35); plat*=mix(1.,.62,smoothstep(4.7,7.6,zt));
   plat*=mix(.22,1.,smoothstep(-1.25,.02,p.y));
   float hall=.27+.25*max(n.y,0.)+.07*abs(n.z)+.13*max(-n.y,0.)+(.07+.13*max(n.y,0.))*cos(p.x*1.5708)*cos(p.z*1.1)+.07*cos(p.x*.41+1.)*max(n.y,0.);
@@ -57,7 +58,7 @@ vec3 placeLight(vec3 p, vec3 n, out float lvl){
   return c; }
 // Lampornas spegling i blanka ytor, räknad från var lysrören sitter. Grövre yta ger bredare och svagare strimma
 float lampglans(vec3 p, vec3 rr, float ra){
-  float ox = p.x<210.?0.:p.x<610.?420.:p.x<1000.?800.:p.x<1450.?1200.:p.x<2020.?1700.:2300., dx=abs(p.x-ox), zt=abs(p.z);
+  float ox = p.x<210.?0.:p.x<610.?420.:p.x<1000.?800.:p.x<1450.?1200.:p.x<2020.?1700.:2300., dx=abs(p.x-ox), zt=inz(p);
   if(dx>73.||p.y<-1.3||rr.y<.02||(abs(zt-6.2)<1.4&&p.y>-.04&&p.y<2.45)) return 0.;
   float ly = ox<1.?5.1:ox>1450.&&ox<2020.?4.4:4.3, lz=ox<1.?2.5:ox>1450.&&ox<2020.?2.3:3.4, t=(ly-p.y)/rr.y; if(t<0.||t>60.) return 0.;
   vec3 h=p+rr*t; float w=.1+t*ra*ra*1.15, a=(abs(h.z)-lz)/w, e=exp(-a*a)*.13/w;
@@ -66,7 +67,7 @@ float lampglans(vec3 p, vec3 rr, float ra){
 float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*91.7); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y); }
 vec3 slit(vec3 p, vec3 n){
-  float zt=abs(p.z); if(p.y<-3.&&p.x>1400.&&p.x<1770.) return vec3(1.); if(abs(zt-6.2)<1.56&&p.y>-1.&&p.y<2.95) return vec3(1.);
+  float zt=inz(p); if(p.y<-3.&&p.x>1400.&&p.x<1770.) return vec3(1.); if(abs(zt-6.2)<1.56&&p.y>-1.&&p.y<2.95) return vec3(1.);
   if(n.y>.6){ float a=vn(p.xz*.7)*.55+vn(p.xz*3.1)*.45, s=mix(.78,1.1,a);
     if(p.y<-.5&&zt>4.2&&p.y>-2.) return mix(vec3(.62,.45,.33),vec3(1.05,.98,.9),vn(p.xz*vec2(.6,3.)))*s;
     vec2 q=p.xz*1.3,c=floor(q); float r=h2(c+3.1),d=length(fract(q)-.12-.76*vec2(h2(c),h2(c+7.3))); s*=1.-.4*step(.62,r)*(1.-smoothstep(.014,.03+.012*r,d));
