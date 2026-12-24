@@ -23,3 +23,90 @@ const TRANG = (() => {
   const rg = resetGuards; resetGuards = function () { rg(); ny(); }; const sg = stepGuards; stepGuards = function (dt) { sg(dt); steg(dt); };
   return { FULL, HET, antal, EXTRA, L, ny };
 })();
+
+// Kontrollanterna är nya varje gång: vilka stationer de går på, hur många de är, vart de går, hur fort och när de kliver på ditt tåg.
+const KOLL = (() => {
+  const slump = (a, b) => a + Math.random() * (b - a), PERR = guards.filter(g => !g.tr && !g.boss && !g.line && g.y === 0), HALL = guards.filter(g => !g.tr && !g.boss && !g.line && g.y !== 0), TAG = guards.filter(g => g.tr); let nasta = 0, stopp = null, borta = 0, sett = false, tid = 0;
+  const tvars = (x, a, b) => { for (let z = Math.min(a, b); z <= Math.max(a, b); z += .3) if (!gfree(x, 0, z)) return false; return true; };
+  function vag(ox) { // några slumpade platser, byter sida bara där det är fritt tvärs över
+    const V = []; let z = Math.random() < .5 ? 2.1 : -2.6; for (let n = 3 + (Math.random() * 4 | 0), f = 0; V.length < n && f < 60; f++) { const x = ox + slump(-46, 46), l = V[V.length - 1]; if (l && Math.abs(x - l[0]) < 9 || !gfree(x, 0, z)) continue; V.push([x, z]); if (Math.random() < .55) { const m = z > 0 ? -2.6 : 2.1; if (tvars(x, z, m)) V.push([x, z = m]); } }
+    return V.length > 1 ? V : null; }
+  function ny() {
+    // perrongerna: en och en eller två och två, på vilka stationer som helst
+    const antal = ST.map(() => 0); let q = PERR.slice(); for (const g of q) g.mode = 'gone';
+    for (let k = 4 + (Math.random() * (q.length - 3) | 0); k > 0 && q.length;) { const i = Math.random() * 6 | 0, par = Math.random() < .5 && q.length > 1 ? 2 : 1; if (antal[i] + par > 3) { k -= .2; continue; } antal[i] += par; k -= par; const v = vag(ST[i]) || round(ST[i], Math.random() < .5), sp = slump(1.05, 1.65), w = Math.random() * 4;
+      for (let j = 0; j < par; j++) { const g = q.pop(), path = v.map(([x, z]) => gfree(x + j * 1.1, 0, z + j * .5) ? [x + j * 1.1, z + j * .5] : [x, z]), s = { x: path[0][0], z: path[0][1], y: 0, ox: ST[i], path, i: 1, wait: w }; Object.assign(g, s, { mode: 'patrol', gang: sp }); Object.assign(g.start, s); } }
+    if (Math.random() < .4) for (const g of HALL) g.mode = 'gone';
+    for (const g of PERR.concat(HALL, TAG)) { g.see0 = slump(7, 11); g.sp = slump(5.4, 6.1); g.hold = slump(1.6, 3); } boss.sp = slump(5.95, 6.5);
+    for (const g of TAG) g.mode = 'gone'; nasta = Math.random() < .7 ? slump(2, 24) : 1e9; stopp = null; borta = 0; sett = false; tid = 0; }
+  const ombord = () => TAG.concat(PERR, HALL).filter(g => g.mode !== 'gone' && g.tr === P.tr);
+  function paTaget() { // kommer gående från andra änden av tåget
+    const L = TAG.filter(g => g.mode === 'gone').sort(() => Math.random() - .5), n = Math.random() < .3 ? 1 : Math.random() < .8 ? 2 : 3, plats = [-1, 1].filter(s => INNE - s * P.lx > 30), s = plats[Math.random() * plats.length | 0] || (P.lx > 0 ? -1 : 1), a = P.lx + s * slump(28, Math.max(29, INNE - s * P.lx - 1)), sp = slump(.95, 1.75);
+    L.slice(0, n).forEach((g, k) => Object.assign(g, g.start, { tr: P.tr, st: k * 1.3, lx: Math.max(-INNE, Math.min(INNE, a + s * k * 1.3)), lz: 0, off: 0, dn: Math.random() < .8 ? -s : s, mode: 'patrol', see: 0, lost: 0, fed: false, asked: false, near: false, runT: 0, cool: 0, stun: 0, tip: 0, scan: 0, chk: -1, sett: null, gang: sp, want: undefined, ptr: null, late: false })); CK.tag = false; }
+  function steg(dt) {
+    if (!P.tr) { stopp = null; if (nasta < 1e8) nasta = Math.max(nasta, slump(3, 9)); return; } if (P.far < 1 && P.tr.stop) return;
+    const r = P.tr, o = ombord(); tid = o.length ? tid + dt : 0;
+    if (r.stop !== stopp) { if (r.stop && r.open > .6) { stopp = r.stop; const lugna = o.length && tid > 25 && o.every(g => g.mode === 'patrol' && g.see < .1 && Math.abs(g.lx - P.lx) > 24); if (lugna && Math.random() < .45) for (const g of o) { g.mode = 'gone'; g.tr = g.start.tr; } if (!o.length || lugna) nasta = Math.random() < .7 || !sett && P.far > 2 ? slump(1, 28) : 1e9; } else if (!r.stop) stopp = null; }
+    if (P.far >= 1 && !o.length && boss.mode === 'gone' && (nasta -= dt) < 0) { paTaget(); sett = true; nasta = 1e9; }
+    if ((borta -= dt) < 0) { borta = slump(6, 16); const g = o.find(g => g.mode === 'patrol' && g.see < .05 && Math.abs(g.lx - P.lx) > 6); if (g && Math.random() < .35) for (const k of o) if (k.mode === 'patrol' && Math.abs(k.lx - g.lx) < 5) k.dn = -k.dn; } // ibland vänder de tvärt
+  }
+  const rg = resetGuards; resetGuards = function () { rg(); ny(); };
+  return { steg, ny, PERR, TAG, vag };
+})();
+
+// Gripandet: vakten tar tag bakifrån, brottar ner dig på mage och håller fast dig med ett knä i golvet. Sedan kommer slutsidan.
+const BROTT = (() => {
+  let b = null, sk = null; const mj = (a, c, t) => { t = Math.max(0, Math.min(1, (t - a) / (c - a))); return t * t * (3 - 2 * t); }, mix = (a, c, t) => a + (c - a) * t, TID = 4.2, LANG = .86;
+  function fri(ux, uz) { let n = 0; if (P.tr) return Math.abs(uz) < .1 ? Math.max(0, Math.min(1.9, INNE - Math.sign(ux) * P.lx)) : 0; for (let s = .3; s < 1.95; s += .2, n = s - .2) { const x = P.x + ux * s, z = P.z + uz * s, f = ground(x, P.y, z); if (!f || Math.abs(f.h - P.y) > .1 || !gfree(x, f.h, z)) break; } return n; }
+  function start(g, fed) {
+    if (state !== 'play') return; if (P.seat) standUp(); const h0 = Math.hypot(P.x - g.x, P.z - g.z) > .15 ? Math.atan2(-(P.x - g.x), -(P.z - g.z)) : P.face; let a = h0, m = -1;
+    if (P.tr) { const s = -Math.sin(h0) < 0 ? -1 : 1; a = (fri(s, 0) >= 1.7 ? s : -s) > 0 ? -Math.PI / 2 : Math.PI / 2; } else for (let k = 0; k < 16 && m < 1.7; k++) { const v = h0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8, q = fri(-Math.sin(v), -Math.cos(v)); if (q > m + .15) { m = q; a = v; } }
+    const ux = -Math.sin(a), uz = -Math.cos(a), x0 = P.tr ? P.lx : P.x, z0 = P.tr ? P.lz : P.z, ok = s => P.tr ? 1 : gfree(P.x + ux * .8 - uz * s * .5, P.y, P.z + uz * .8 + ux * s * .5);
+    let s = P.tr ? (z0 > 0 ? -1 : 1) * Math.sign(ux) : Math.random() < .5 ? 1 : -1; if (!ok(s)) s = -s; const nx = -uz * s, nz = ux * s, sida = [a + .8, a - .8].sort((v, w) => (Math.sin(v) * nx + Math.cos(v) * nz) - (Math.sin(w) * nx + Math.cos(w) * nz)); /* kameran på andra sidan om vakten */ const f1 = P.tr ? null : ground(P.x + ux * 1.6, P.y, P.z + uz * 1.6), lut = f1 ? Math.max(-.6, Math.min(.6, Math.atan2(f1.h - P.y, 1.6))) : 0;
+    b = { g, fed, t: 0, a, ux, uz, s, x0, z0, y0: P.y, lut, tr: P.tr, gx: P.tr ? g.x - P.tr.x : g.x, gz: P.tr ? g.z - P.tr.z : g.z, gy: g.y, gf: g.face, yaw: P.yaw, vy: P.tr ? a + (sida[0] - a) * .45 : sida[0], forst: first, slag: 0, slut: TID, tryck: 0, kraft: 0, hall: 0, hj: [], n: 0 };
+    first = false; closeArgue(); state = 'brott'; Object.assign(g, { mode: 'brott', see: 0, off: 0, tr: P.tr }); P.vx = P.vz = P.vy = P.sp = P.an = 0; P.gr = true; P.run = false; texten(g.boss ? 'Vakten brottar ner dig!' : 'Kontrollanten brottar ner dig!'); $('fara').className = 'pa'; $('hud').classList.add('brott'); if (ac) tone(fBus, 'triangle', 110, ac.currentTime, .12, .5);
+  }
+  // Motstånd: tryck snabbt för att sprattla. Då ropar vakten på hjälp och två till trycker ner dig, en över axlarna och en över benen.
+  function motstand() { if (!b || state !== 'brott' || b.t < .7) return; b.kraft = Math.min(1, b.kraft + .4); b.tryck++; if (ac && b.tryck % 2) tone(fBus, 'triangle', 70, ac.currentTime, .1, .3); if (b.tryck === 3) forstark(); }
+  function forstark() {
+    const { g, ux, uz, s } = b, nx = -uz * s, nz = ux * s, bak = [Math.sin(P.yaw), Math.cos(P.yaw)], t0 = b.t; b.slut = t0 + 5; texten('Du gör motstånd! Fler vakter kommer!');
+    [boss, ...TRANG.EXTRA].filter(q => q !== g).slice(0, 2).forEach((q, k) => {
+      const mx = b.x0 + (k ? -ux * .34 : ux * 1.32 - nx * .56), mz = b.z0 + (k ? -uz * .34 : uz * 1.32 - nz * .56), tx = b.tr ? b.tr.x : 0, tz = b.tr ? b.tr.z : 0; let x = q.x - tx, z = q.z - tz; const d = Math.hypot(x - mx, z - mz);
+      if (q.mode === 'gone' || q.tr !== b.tr || d > 12 || Math.abs(q.y - b.y0) > 1) { x = undefined; // kommer springande, helst bakom kameran
+        if (b.tr) { const e = k ? -1 : 1, l = mx + e * 9; x = Math.abs(l) < INNE ? l : mx - e * 9; z = 0; } else { let best = -9; for (const l of [8.5, 6.5, 4.5]) { for (let a = 0; a < 16; a++) { const c = Math.sin(a * Math.PI / 8), e = Math.cos(a * Math.PI / 8), X_ = mx + c * l, Z_ = mz + e * l, f = ground(X_, b.y0, Z_); if (!f || Math.abs(f.h - b.y0) > 2.2 || !gfree(X_, f.h, Z_)) continue; let fritt = true; for (let u = .15; u < 1 && fritt; u += .1) { const x1 = mx + c * l * u, z1 = mz + e * l * u, h = ground(x1, f.h, z1); if (!h || !gfree(x1, h.h, z1)) fritt = false; } const v = c * bak[0] + e * bak[1] + (fritt ? 2 : 0) + Math.random() * .3 - (b.hj[0] && Math.hypot(b.hj[0].x - X_, b.hj[0].z - Z_) < 1.5 ? 1 : 0); if (v > best) { best = v; x = X_; z = Z_; } } if (best > 1) break; } if (x === undefined) return; }
+        Object.assign(q, q.start, { tr: b.tr, y: b.tr ? 0 : ground(x, b.y0, z).h, off: 0, want: undefined, ptr: undefined }); q.face = Math.atan2(x - mx, z - mz); }
+      Object.assign(q, { mode: 'brott', see: 0, lost: 0 }); b.hj.push({ g: q, x, z, mx, mz, k, t0: t0 + k * .25, tid: Math.hypot(x - mx, z - mz) / 6, n: 0 }); });
+    if (typeof bossSting === 'function') bossSting(); }
+  const g_boss = () => b.g.boss;
+  function hjalpare(dt) { const { ux, uz, s } = b; for (const h of b.hj) { const q = h.g, u = Math.max(0, Math.min(1, (b.t - h.t0) / h.tid)), x = mix(h.x, h.mx, u), z = mix(h.z, h.mz, u), dx = h.mx - h.x, dz = h.mz - h.z; h.n = mj(h.t0 + h.tid - .1, h.t0 + h.tid + .5, b.t);
+      if (b.tr) { q.lx = x; q.lz = z; q.x = b.tr.x + x; q.z = b.tr.z + z; } else { q.x = x; q.z = z; const f = ground(x, q.y, z); if (f) q.y = f.h; } const w = u < .92 ? Math.atan2(-dx, -dz) : h.k ? b.a : Math.atan2(uz * s, -ux * s); q.face += wrap(w - q.face) * Math.min(1, dt * 12); q.want = q.face; }
+    const h = b.hj.length ? Math.min(...b.hj.map(h => h.n)) : 0; if (h > .5 && b.hall <= .5) { P.dip = .08; texten(!g_boss() ? 'Vakterna trycker ner dig!' : b.hj.length > 1 ? 'Tre vakter trycker ner dig!' : 'Två vakter trycker ner dig!'); b.slut = Math.max(b.slut, b.t + 2.2); if (ac) tone(fBus, 'triangle', 60, ac.currentTime, .18, .5); } b.hall = h; b.kraft = Math.max(0, b.kraft - dt * 1.1); }
+  addEventListener('pointerdown', motstand, true); addEventListener('keydown', e => { if (!e.repeat && b && state === 'brott') { motstand(); if (e.code === 'Space') e.preventDefault(); } }, true);
+  function steg(dt) {
+    if (!b) return; const { g, ux, uz, s } = b; b.t += dt; const t = b.t, k = mj(.4, 1, t), tx = b.tr ? b.tr.x : 0, tz = b.tr ? b.tr.z : 0, nx = -uz * s, nz = ux * s;
+    const lx = b.x0 + ux * LANG * k, lz = b.z0 + uz * LANG * k; P.x = tx + lx; P.z = tz + lz; if (b.tr) { P.lx = lx; P.lz = lz; } P.y = b.y0 + Math.tan(b.lut) * LANG * k; P.face = b.a; P.an = .2;
+    // vakten: fram och ta tag, sedan ner på knä bredvid ryggen
+    const g1 = mj(0, .32, t), g2 = mj(.5, 1.25, t), ax_ = b.x0 - ux * .42, az_ = b.z0 - uz * .42, bx = b.x0 + ux * .92 + nx * .5, bz = b.z0 + uz * .92 + nz * .5, x = mix(mix(b.gx, ax_, g1), bx, g2), z = mix(mix(b.gz, az_, g1), bz, g2); g.x = tx + x; g.z = tz + z; if (b.tr) { g.lx = x; g.lz = z; } else { const f = ground(g.x, g.y, g.z); if (f) g.y = f.h; }
+    const v = Math.atan2(nx, nz), w = b.a + wrap(v - b.a) * g2; g.face += wrap(w - g.face) * Math.min(1, dt * 14); g.want = g.face;
+    if (P.look < 1) P.look = 1; const c = 1 - Math.exp(-dt * 2.6); P.yaw += wrap(b.vy - P.yaw) * c; P.pitch += (-.5 - P.pitch) * c;
+    hjalpare(dt); if (!b.tips && t > 1.25 && !b.tryck) { b.tips = 1; texten(matchMedia('(pointer:coarse)').matches ? 'Tryck snabbt för att göra motstånd!' : 'Tryck på mellanslag för att göra motstånd!'); }
+    if (!b.slag && t > .92) { b.slag = 1; P.dip = .13; if (ac) { tone(fBus, 'triangle', 78, ac.currentTime, .16, .6); tone(fBus, 'triangle', 52, ac.currentTime + .1, .22, .55); } if (navigator.vibrate) try { navigator.vibrate(90); } catch (e) {} }
+    for (const q of guards) if (q !== g && q.mode !== 'brott' && !q.tr && !b.tr && (q.mode === 'chase' || q.mode === 'follow') && Math.abs(q.y - P.y) < .6) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d > 1.7 && d < 14) goTowards(q, P.x, P.z, 2.6, dt); q.want = Math.atan2(q.x - P.x, q.z - P.z); q.face += wrap(q.want - q.face) * Math.min(1, dt * 6); }
+    if (state === 'brott' && t > b.slut) { finish(false, g, b.fed); const e = $('again'); e.disabled = true; setTimeout(() => { e.disabled = false; if (state === 'end') e.focus(); }, 800); } // så att den som sprattlar inte råkar starta om
+  }
+  function vy() { // läggs på efter att kameran och gubben är ställda
+    if (!b) { if (hero.rotation.x || hero.rotation.z) { hero.rotation.x = hero.rotation.z = 0; } HSK.visible = true; if (sk) sk.visible = false; return; }
+    if (!sk) { sk = shadow(1); scene.add(sk); } const t = b.t, k = mj(.42, 1, t) ** 1.4, kamp = t < 1 ? 0 : Math.sin(t * 11) * .07 * Math.max(0, 1 - (t - 1) / 2.6), y = Math.max(-1, Math.min(1, k)), kr = b.kraft * (1 - .65 * b.hall) * mj(.8, 1.1, t), bang = Math.sin(t * 15) * .2 * kr;
+    hero.rotation.order = 'YXZ'; hero.rotation.y = P.tr ? b.a : hero.rotation.y + wrap(b.a - hero.rotation.y) * .5; hero.rotation.x = -(Math.PI / 2 - .03 - b.lut) * y; hero.rotation.z = kamp + bang; const kf = mj(.4, 1, t); hero.position.set(P.x - b.ux * LANG * kf, b.y0 + .13 * y + .07 * kr * Math.abs(Math.sin(t * 9)), P.z - b.uz * LANG * kf); hero.visible = cd > .6; HSK.visible = k < .25;
+    sk.visible = k > .25; sk.position.set(P.x, P.y + .025, P.z); sk.rotation.set(-Math.PI / 2, 0, b.a); sk.scale.set(.55, 1.05, 1); }
+  const p0 = HUMAN.pose, H = HUMAN, X = a => H.ax(1, 0, 0, a), Y = a => H.ax(0, 1, 0, a), med = (h, plus, f) => { const o = h.plus; h.plus = Object.assign({}, o, plus); f(); h.plus = o; };
+  HUMAN.pose = function (h, ph, sp, air, dt, busy, yaw) {
+    const hj = b && b.hj.find(q => q.g.L === h); if (!b || h !== HH && h !== b.g.L && !hj) return p0.apply(this, arguments); const t = b.t, k = mj(.42, 1, t), T_ = H.TH, C = H.CA, F = H.FO;
+    if (h === HH) { const spark = t > 1 ? Math.max(0, 1 - (t - 1) / 2.4, 1.5 * b.kraft * (1 - .6 * b.hall)) : 0, q = Math.sin(t * 9) * spark, bak = mj(1.05, 1.5, t), fram = mj(.3, .6, t) * (1 - bak);
+      h.grepp = h.grepp || []; for (const i of [0, 1]) { const e = i ? 1 : -1; if (bak > .01) h.grepp.push({ s: i, p: [e * .05 + q * .02, 1.03, .19], pol: [e, .1, .5], fing: [-e * .8, .3, .2], kn: .5, k: bak }); else if (fram > .01) h.grepp.push({ s: i, p: [e * .3, 1.35, -.42], pol: [e * .8, -.6, 0], fing: [0, .8, -.4], kn: .1, k: fram }); }
+      return med(h, { [T_[0]]: X(.05 * k + q * .08), [T_[1]]: H.mul([], H.ax(0, 0, 1, .22 * k), X(.12 * k - q * .1)), [C[0]]: X(-.12 * k - Math.max(0, q) * .8), [C[1]]: X(-.3 * k - Math.max(0, -q) * .8), [F[0]]: X(-1 * k), [F[1]]: X(-1 * k), 3: X(.06 * k), [H.NECK]: H.mul([], Y(.45 * k), X(.12 * k)), [H.HEAD]: Y(.55 * k) }, () => p0.call(H, h, ph, 0, false, dt, 1, yaw)); }
+    const n = hj ? hj.n : mj(.6, 1.2, t), tag = hj ? 0 : mj(.08, .3, t) * (1 - mj(.55, .85, t)), ryck = .05 * b.kraft * (1 - b.hall) * Math.sin(t * 15); h.grepp = h.grepp || []; for (const i of [0, 1]) { const e = i ? 1 : -1; if (tag > .01) h.grepp.push({ s: i, p: [e * .17, 1.36, -.44], pol: [e * .7, -.7, 0], fing: [0, .2, -1], kn: .6, k: tag }); if (n > .3) h.grepp.push({ s: i, p: [e * .13, .34 + ryck, -.47], pol: [e, .2, .3], fing: [0, -.5, -.8], kn: .4, k: hj ? mj(.3, 1, n) : mj(.75, 1.2, t) }); }
+    return med(h, { [T_[0]]: X(1.5 * n), [C[0]]: X(-1.5 * n), [T_[1]]: X(-.05 * n), [C[1]]: X(-1.6 * n), [F[1]]: X(-.5 * n), 2: X(-.25 * n), 3: X(-.3 * n + ryck), [H.HEAD]: X(-.2 * n) }, () => p0.call(H, h, ph, hj ? n < .1 ? sp : 0 : t < .35 ? sp : 0, false, dt, 1, yaw)); };
+  const rg = resetGuards; resetGuards = function () { if (b) { first = b.forst; b = null; $('hud').classList.remove('brott'); } rg(); };
+  return { start, steg, vy, motstand, get pa() { return b; } };
+})();

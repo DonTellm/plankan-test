@@ -1,4 +1,4 @@
-# Plankaren, testversion 1.3
+# Plankaren, testversion 1.4
 
 - **Testläge för ChatGPT:** https://dontellm.github.io/plankan-test/?test
 - **Vanligt spel:** https://dontellm.github.io/plankan-test/
@@ -33,7 +33,8 @@ Fångad eller framme: slutsidan visar resultatet och en knapp för att börja om
 |---|---|
 | Rörelse | Gå, sväng, backa, hoppa, sprinta tills orken tar slut |
 | Trängsel | Gå in i resenärer, väggar, pelare och trappräcken |
-| Kontrollanter | Bli upptäckt, spring, tjafsa eller betala |
+| Kontrollanter | Bli upptäckt, spring, tjafsa eller betala. De är på olika ställen varje gång |
+| Gripandet | Låt vakten ta dig, tryck snabbt för att göra motstånd och se att fler vakter kommer |
 | Stationer | Odenplan, Rådmansgatan, Hötorget, T-Centralen, Gamla stan, Slussen |
 | Interaktion | Sätt dig, åk hiss, öppna bilen på Slussen med "Använd (E)" |
 | BRONCOS | Gå fram till bandet på varje perrong och se om låttext och applåder kommer |

@@ -96,3 +96,4 @@ main[hidden]{display:none}h1{font:700 clamp(68px,11vw,132px)/.88 var(--tit);lett
 #stick{left:20px;bottom:18px}#sprint{left:24px;bottom:146px}}
 @media(pointer:coarse) and (max-height:500px){#pn{font-size:44px}#pl{font-size:20px}#plats{top:8px}body:has(#plats.pa) #msg:not(.replik){top:80px}#msg.replik{bottom:8%;width:min(420px,46%)}#msg.replik .sagt{font-size:19px}#cash{font-size:22px;top:12px;right:18px}}
 @media(max-height:500px){#top{max-width:32%}#line{width:100%;max-width:200px}#top *{font-size:14px}}
+.brott>:not(#fara):not(#msg):not(:has(#msg)){opacity:0!important;pointer-events:none;transition:opacity .2s}
