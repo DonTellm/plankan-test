@@ -55,7 +55,7 @@ function stepCheck(dt) {
 addGuard({ boss: 1, sp: 6.3, see0: 12.5, far: 11, hold: 5, path: [[0, 0]], x: 0, z: 0, y: -500, ox: 0 });
 // Utan vakt får kontrollanterna bara fråga. De följer efter i lugn takt och ringer en vakt. Springer du börjar jakten.
 let call = null; // vakten är på väg: { r: tåget, from, posted, angry } eller { ox, t }
-function callBoss(g) { if (boss.mode !== 'gone' || call) return; call = P.tr ? { r: P.tr, from: P.tr.stop, posted: false, angry: false, side: Math.sign(g.lx - P.lx) || 1 } : { ox: g.ox, t: 15 + Math.random() * 16 }; if (!P.tr) say('De har ringt en vakt. Gå lugnt härifrån innan den kommer.', 4); }
+function callBoss(g) { if (boss.mode !== 'gone' || call || P.tr && P.tr.djup) return; call = P.tr ? { r: P.tr, from: P.tr.stop, posted: false, angry: false, side: Math.sign(g.lx - P.lx) || 1 } : { ox: g.ox, t: 15 + Math.random() * 16 }; if (!P.tr) say('De har ringt en vakt. Gå lugnt härifrån innan den kommer.', 4); }
 function stepCall(dt) {
   if (!call) return; const r = call.r;
   if (!r) { if (P.tr) { call = null; if (guards.some(g => g.tr === P.tr && g.mode === 'follow')) callBoss(guards.find(g => g.tr === P.tr && g.mode === 'follow')); return; } if (at_(P.x) !== ST.indexOf(call.ox)) { call = null; return; }
@@ -95,7 +95,7 @@ function resetGuards() { call = null; resetAll(); bossGone(); bossN = 0; pickChe
 function resetAll() { CK.tag = false; for (const g of guards) Object.assign(g, g.start, { lz: 0, see: 0, mode: 'patrol', lost: 0, wait: 0, off: 0, fed: false, stun: 0, cool: 0, tip: 0, asked: false, runT: 0, near: false }); }
 function gfree(x, y, z) {
   if (Math.abs(z) > 4.3 - indrag(x) && Math.abs(y) < 1) return false;
-  for (const b of walls) if (b.cam !== 2 && !(b.low && b.off) && x + .24 > b.x0 && x - .24 < b.x1 && z + .24 > b.z0 && z - .24 < b.z1 && y < b.y1 - .03 && y + 1.7 > b.y0) return false;
+  for (const b of walls) if ((b.cam !== 2 || b.pub) && !(b.low && b.off) && x + .24 > b.x0 && x - .24 < b.x1 && z + .24 > b.z0 && z - .24 < b.z1 && y < b.y1 - .03 && y + 1.7 > b.y0) return false;
   return !!ground(x, y, z);
 }
 function sight(g) { if (P.seat && P.seat.bil) return false; // fri sikt: väggar och pelare skymmer, glas gör det inte
@@ -103,8 +103,23 @@ function sight(g) { if (P.seat && P.seat.bil) return false; // fri sikt: väggar
 const inPaid = () => !!P.tr || !gates.some(q => P.y - q.H > -.5 && P.y - q.H < 5 && (P.x - q.x) * q.dir > 0 && Math.abs(P.x - q.x) < 40);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
+// Går runt pelare, bänkar och automater. Är det fritt rakt fram används det, annars söks den kortaste vägen i ett litet rutnät runt figuren
+let vagT = 0; function rakt(g, x, z, max = 3.4) { const dx = x - g.x, dz = z - g.z, d = Math.hypot(dx, dz), m = Math.min(d, max); for (let k = .22; k < m; k += .22) if (!gfree(g.x + dx / d * k, g.y, g.z + dz / d * k)) return false; return true; }
+function runt(g, tx, tz, dt) {
+  g.vt = (g.vt || 0) - dt; const V = g.vag, d = Math.hypot(tx - g.x, tz - g.z);
+  if (V && V.length) { if (g.vt > 0 && Math.hypot(tx - g.vx_, tz - g.vz_) < 1.6) { if (Math.hypot(V[0][0] - g.x, V[0][1] - g.z) < .2) V.shift(); if (V.length) return V[0]; } g.vag = null; }
+  if (d < .5 || g.vk > 0 && (g.vk -= dt) > 0) return [tx, tz]; if (rakt(g, tx, tz)) { g.vk = .12; return [tx, tz]; }
+  const nu = performance.now(); if (nu - vagT < 7) return [tx, tz]; vagT = nu;
+  const S = .3, N = 25, W = 2 * N + 1, y = g.y, X0 = g.x - N * S, Z0 = g.z - N * S, B = walls.filter(b => (b.cam !== 2 || b.pub) && !(b.low && b.off) && b.x1 > X0 - .3 && b.x0 < X0 + W * S && b.z1 > Z0 - .3 && b.z0 < Z0 + W * S && y < b.y1 - .03 && y + 1.7 > b.y0), G = floors.filter(f => f.x1 > X0 && f.x0 < X0 + W * S && f.z1 > Z0 && f.z0 < Z0 + W * S);
+  const fri = (x, z) => { if (Math.abs(z) > 4.26 - indrag(x) && Math.abs(y) < 1) return false; for (const b of B) if (x + .27 > b.x0 && x - .27 < b.x1 && z + .27 > b.z0 && z - .27 < b.z1) return false; for (const f of G) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) { const h = f.y0 + (f.y1 - f.y0) * Math.min(1, Math.max(0, (x - f.x0) / (f.x1 - f.x0))); if (Math.abs(h - y) < .5) return true; } return false; };
+  const k = Math.min(1, (N - 1) * S / d), mx = g.x + (tx - g.x) * k, mz = g.z + (tz - g.z) * k, kost = new Float32Array(W * W).fill(1e9), fran = new Int32Array(W * W).fill(-1), klar = new Uint8Array(W * W), st = N * W + N; kost[st] = 0; let ko = [[0, st]], best = st, bh = 1e9;
+  for (let n = 0; ko.length && n < 1500; n++) { let m = 0; for (let i = 1; i < ko.length; i++) if (ko[i][0] < ko[m][0]) m = i; const c = ko[m][1]; ko[m] = ko[ko.length - 1]; ko.pop(); if (klar[c]) continue; klar[c] = 1; const i = c % W, j = c / W | 0, h = Math.hypot(X0 + i * S - mx, Z0 + j * S - mz); if (h < bh) { bh = h; best = c; } if (h < S * .8) break;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const I = i + a, J = j + b, q = J * W + I; if (I < 0 || J < 0 || I >= W || J >= W || klar[q]) continue; const v = kost[c] + (a && b ? 1.414 : 1) * S; if (v >= kost[q] || !fri(X0 + I * S, Z0 + J * S)) continue; kost[q] = v; fran[q] = c; ko.push([v + Math.hypot(X0 + I * S - mx, Z0 + J * S - mz), q]); } }
+  const L = []; for (let c = best; c !== st && c >= 0; c = fran[c]) L.unshift([X0 + (c % W) * S, Z0 + (c / W | 0) * S]); g.langd = kost[best]; g.fram = bh < .7 && k > .99; if (!L.length) { g.vk = .3; return [tx, tz]; }
+  const ut = []; let p = g, i = 0; while (i < L.length) { let j = i; for (let q = Math.min(L.length - 1, i + 14); q > i; q--) if (rakt({ x: p.x, y, z: p.z }, L[q][0], L[q][1], 9)) { j = q; break; } ut.push(L[j]); p = { x: L[j][0], z: L[j][1] }; i = j + 1; }
+  g.vag = ut; g.vt = 1.1; g.vx_ = tx; g.vz_ = tz; return ut[0]; }
 function goTowards(g, tx, tz, sp, dt) {
-  const dx = tx - g.x, dz = tz - g.z, d = Math.hypot(dx, dz); if (d < .12) return true;
+  if (Math.hypot(tx - g.x, tz - g.z) < .12) return true; [tx, tz] = runt(g, tx, tz, dt); const dx = tx - g.x, dz = tz - g.z, d = Math.hypot(dx, dz) || 1e-6;
   sp *= TRAPPA.fart(g.x, g.y, g.z, sp, dx); const m = Math.min(d, sp * dt), ux = dx / d, uz = dz / d; g.want = Math.atan2(-ux, -uz); let moved = 0;
   if (g.side > 0) { g.side -= dt; const s = g.sd; if (gfree(g.x - uz * s * m, g.y, g.z + ux * s * m)) { g.x -= uz * s * m; g.z += ux * s * m; moved = 1; } else g.sd = -s; if (gfree(g.x + ux * m * .5, g.y, g.z + uz * m * .5)) { g.x += ux * m * .5; g.z += uz * m * .5; } }
   else { if (gfree(g.x + ux * m, g.y, g.z)) { g.x += ux * m; moved += Math.abs(ux); } if (gfree(g.x, g.y, g.z + uz * m)) { g.z += uz * m; moved += Math.abs(uz); } if (moved < .35) { g.side = .5; g.sd = (g.sd || 1); } }
