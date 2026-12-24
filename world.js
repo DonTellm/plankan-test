@@ -106,7 +106,7 @@ class Batch {
       const m = new T.Mesh(g, M[k]); if (k === 'glass') m.renderOrder = 2; if (k === 'vault') { const n = g.attributes.normal, p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = -(p.getY(i) - 3) / 9, z = -p.getZ(i) / 60.84, l = Math.hypot(y, z) || 1; n.setXYZ(i, 0, y / l, z / l); } } m.kind = k; m.matrixAutoUpdate = false; parent.add(m); } return parent;
   }
 }
-Batch.alla = []; // byggdatan släpps när allt är byggt, se app.js
+Batch.alla = []; // byggdatan släpps när allt är byggt, annars ligger nästan 1 GB kvar i minnet
 const W = new Batch();
 let sid = 0;
 function signMat(w, h, draw, glow) { const k = 's' + sid++; M[k] = new T.MeshBasicMaterial({ map: tex(w, h, draw, true), side: T.FrontSide }); M[k].onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=.5;'); }; M[k].customProgramCacheKey = () => 'lyser'; return k; }
