@@ -63,7 +63,7 @@ const TS = { floor: 2.4, hallfloor: 2.4, blue: 1.2, white: 1.2, cream: 1.2, turk
 const AS = {}; for (const [k, l] of Object.entries({ steel: [0xaeb6b9, 0x9aa09f, 0xaab1b3, 0x8d8a86, 0x70797d], wood: [0xc98f45], conc: [0x23292c, 0x2a2e30, 0x3b4043, 0x34393b, 0x1d2123, 0x24282a, 0x3a4246, 0x55595a, 0x7a7f80, 0x8a8378, 0x9c9486, 0x8f8a80, 0x6b7072], ballast: [0x2b2723, 0x25231f], stone: [0xb9b8b1, 0xc4c3bc, 0xdcd9cf, 0xf2f0e8], paint: [0x2f7fc4, 0x2872b5, 0xb8bec1, 0x23606e, 0x2d5a66, 0x2f6a4a], plaster: [0xd9973f, 0xb9573a, 0xe3b765, 0xc97a4a, 0xd8c08a, 0xa94f3c, 0xe0a552, 0x5a3b30, 0xc98a5a, 0xb5644a] })) for (const c of l) AS[c] = k;
 // ---- Allt med samma material slås ihop till en enda yta
 class Batch {
-  constructor() { this.m = new Map(); this.people = []; }
+  constructor() { this.m = new Map(); this.people = []; Batch.alla.push(this); }
   q(mat, a, b, c, d, col, uv) {
     if (mat === 'col' && AS[col]) mat = AS[col];
     let o = this.m.get(mat); if (!o) this.m.set(mat, o = { p: [], n: [], u: [], c: [] });
@@ -106,6 +106,7 @@ class Batch {
       const m = new T.Mesh(g, M[k]); if (k === 'glass') m.renderOrder = 2; if (k === 'vault') { const n = g.attributes.normal, p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = -(p.getY(i) - 3) / 9, z = -p.getZ(i) / 60.84, l = Math.hypot(y, z) || 1; n.setXYZ(i, 0, y / l, z / l); } } m.kind = k; m.matrixAutoUpdate = false; parent.add(m); } return parent;
   }
 }
+Batch.alla = []; // byggdatan släpps när allt är byggt, se app.js
 const W = new Batch();
 let sid = 0;
 function signMat(w, h, draw, glow) { const k = 's' + sid++; M[k] = new T.MeshBasicMaterial({ map: tex(w, h, draw, true), side: T.FrontSide }); M[k].onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=.5;'); }; M[k].customProgramCacheKey = () => 'lyser'; return k; }

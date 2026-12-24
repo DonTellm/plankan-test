@@ -5,6 +5,13 @@
 
 Inget konto och ingen installation behövs. Vänta tills knappen visar "Gå ner i tunnelbanan" och tryck på den. Utan grafikkort kan det ta någon minut.
 
+## Som app på telefonen
+
+- **iPhone:** öppna den vanliga länken i Safari, tryck på Dela och välj "Lägg till på hemskärmen".
+- **Android:** öppna den i Chrome, tryck på menyn och välj "Installera app" eller "Lägg till på startskärmen".
+
+Första starten hämtar ungefär 25 MB, så använd wifi. Håll telefonen på sidan.
+
 ## Så fungerar testläget
 
 Spelet står still mellan trycken. Tryck på en knapp, vänta tills rutan visar "väntar på nästa knapp" och läs av plats, mål, kassa och fel. Tangenterna fungerar också: `W` går en sekund, `Skift`+`W` sprintar, `A` och `D` svänger 15 grader, mellanslag hoppar och `E` använder. "Tid: stegvis" växlar till verklig tid. "Flytta till station" är en genväg, så använd den inte när hela rutten ska provas.
