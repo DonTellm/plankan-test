@@ -1,4 +1,4 @@
-# Plankaren, testversion 1.9
+# Plankaren, testversion 2.0
 
 - **Testläge för ChatGPT:** https://dontellm.github.io/plankan-test/?test
 - **Vanligt spel:** https://dontellm.github.io/plankan-test/

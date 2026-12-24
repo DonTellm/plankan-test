@@ -6,6 +6,9 @@ const PRAT = (() => {
     koll: [['koll1', 'Hej, biljettkontroll!'], ['koll2', 'Kan jag få se din biljett?'], ['koll3', 'Biljetten, tack.']],
     bra: [['bra1', 'Tack, det ser bra ut.'], ['bra2', 'Tackar. Ha en bra dag.'], ['bra3', 'Fint, tack.']],
     stanna: [['stanna1', 'Du, stanna!'], ['stanna2', 'Hallå, vänta där!'], ['stanna3', 'Vi behöver en vakt hit!']],
+    folj2: [['', 'Kan du stanna, snälla? Vi vill bara prata.'], ['', 'Stanna, annars ringer vi vakten.'], ['', 'Vi får inte hålla dig, men det får vakten.'], ['', 'Visa biljetten så är det klart.'], ['folj1', 'Ursäkta, vi är inte klara.'], ['', 'Sista chansen, sen ringer jag vakten.']],
+    ringer: [['stanna3', 'Vi behöver en vakt hit!'], ['', 'Nu ringer jag vakten!'], ['', 'Stanna! Vakten är på väg!']],
+    stopp: [['', 'Stå still nu, så löser vi det lugnt.'], ['', 'Bra att du stannade. Biljett?'], ['', 'Stanna här. Spring inte.']],
     vakt: [['vakt1', 'Hallå! Stanna där!'], ['vakt2', 'Kom tillbaka!'], ['vakt3', 'Stanna, sa jag!']],
     folj: [['folj1', 'Ursäkta, vi är inte klara.'], ['folj2', 'Vänta lite, du.']],
     rad: [['rad1', 'Biljettkontroll. Ha biljetten redo.'], ['rad2', 'Håll fram biljetten, tack.'], ['rad3', 'En i taget, tack.']],
@@ -20,9 +23,9 @@ const PRAT = (() => {
   for (let i = 0; i < 4; i++) { const e = document.createElement('p'); e.hidden = true; lada.append(e); B.push({ e, vem: null, t: 0, o: 0 }); }
   // vem: något med x, y, z (eller lx i ett tåg). hojd: huvudets höjd
   function sag(vem, typ, hojd = 1.95, tid = 2.8) { const b0 = B.find(b => b.vem === vem); if (b0 && b0.typ === typ) return false; const p = plats(vem); if (!p || p.d > BORTA + 2 || Math.abs(p.y - P.y) > 1.6) return false; const b = b0 || B.find(b => !b.vem) || B.reduce((a, b) => b.d > a.d ? b : a); const L = R[typ]; IX[typ] = IX[typ] === undefined ? Math.random() * L.length | 0 : (IX[typ] + 1) % L.length; const [k, txt] = L[IX[typ]];
-    Object.assign(b, { vem, typ, t: tid + txt.length * .02, hojd, d: p.d, o: b0 ? b.o : 0 }); b.e.textContent = txt; b.e.hidden = false; if (typeof BUF !== 'undefined' && BUF['r_' + k]) LR.skott('r_' + k, p.x, p.y + 1.6, p.z, .9, { ref: 1.3, roll: 2, max: 12 }); return true; }
+    Object.assign(b, { vem, typ, t: tid + txt.length * .02, hojd, d: p.d, o: b0 ? b.o : 0 }); b.e.textContent = txt; b.e.hidden = false; if (k && typeof BUF !== 'undefined' && BUF['r_' + k]) LR.skott('r_' + k, p.x, p.y + 1.6, p.z, .9, { ref: 1.3, roll: 2, max: 12 }); return true; }
   function plats(w) { if (w.x === undefined || w.st === 'borta' || w.mode === 'gone') return null; if (!!w.tr !== !!P.tr || w.tr && w.tr !== P.tr) return null; const x = w.tr ? w.tr.x + w.lx : w.x, z = w.tr ? w.tr.z + (w.lz || 0) : w.z, y = w.y || 0; return { x, y, z, d: Math.hypot(x - P.x, z - P.z) }; }
-  function rita(dt) { const W = innerWidth, H = innerHeight; for (const b of B) { if (!b.vem) continue; b.t -= dt; const p = plats(b.vem); let mal = 0; if (p) { b.d = p.d; mal = b.t > 0 && Math.abs(p.y - P.y) < 1.6 && !tj ? Math.max(0, Math.min(1, (BORTA - p.d) / (BORTA - NARA))) : 0; v3.set(p.x, p.y + b.hojd, p.z).project(cam); if (v3.z > 1 || Math.abs(v3.x) > 1.05) mal = 0; } b.o += (mal - b.o) * Math.min(1, dt * 9); if ((b.t < 0 || !p) && b.o < .03) { b.vem = null; b.e.hidden = true; continue; } const x = Math.max(120, Math.min(W - 120, (v3.x + 1) / 2 * W)), y = Math.max(70, Math.min(H - 60, (1 - v3.y) / 2 * H)); b.e.style.opacity = b.o.toFixed(2); if (p) b.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; } }
+  function rita(dt) { const W = innerWidth, H = innerHeight; for (const b of B) { if (!b.vem) continue; b.t -= dt; const p = plats(b.vem); let mal = 0; if (p) { b.d = p.d; mal = b.t > 0 && Math.abs(p.y - P.y) < 1.6 && !tj ? Math.max(0, Math.min(1, (BORTA - p.d) / (BORTA - NARA))) : 0; v3.set(p.x, p.y + b.hojd, p.z + GFX.boj(p.x, cam.position.x, cam.position.y)).project(cam); if (v3.z > 1 || Math.abs(v3.x) > 1.05) mal = 0; } b.o += (mal - b.o) * Math.min(1, dt * 9); if ((b.t < 0 || !p) && b.o < .03) { b.vem = null; b.e.hidden = true; continue; } const x = Math.max(120, Math.min(W - 120, (v3.x + 1) / 2 * W)), y = Math.max(70, Math.min(H - 60, (1 - v3.y) / 2 * H)); b.e.style.opacity = b.o.toFixed(2); if (p) b.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; } }
 
   // ---- Personalen i spärrbåset: en person som finns i det bås du är närmast
   let S = null; const skapa = () => { const h = HUMAN.make('kkvinna'); h.stil = { arm: 0, arms: -1, vagg: .01, vrid: .03, nick: .01, rygg: .02, ficka: -1 }; h.G.add(shadow(.5)); h.G.visible = false; scene.add(h.G); S = { h, x: 0, y: 0, z: 0, b: null, cd: 0, face: 0 }; };
@@ -31,10 +34,10 @@ const PRAT = (() => {
     S.cd -= dt; if (S.cd < 0 && d < 4.2 && P.sp < 3 && !hunted) { S.cd = 13; sag(S, 'bas', 1.9, 3.2); } }
 
   // ---- Lyssna av vad de andra gör, och säg något när det händer
-  const FR = new Map(); let radT = 3, fastT = 0, fastN = 0;
+  const m_ = g => g.mode === 'follow' && !g.boss && !tj; const FR = new Map(); let radT = 3, fastT = 0, fastN = 0;
   function steg(dt) { if (state !== 'play') { for (const b of B) { b.vem = null; b.e.hidden = true; } return; } rita(dt); bas(dt);
     for (const g of guards) { let f = FR.get(g); if (!f) FR.set(g, f = { mode: g.mode, scan: 0, bip: false, cd: 0 }); f.cd -= dt; if (g.mode === 'gone') { f.mode = g.mode; continue; } if (g.mode !== f.mode) { const m = g.mode; f.mode = m; if (m === 'chase') { sag(g, g.boss ? 'vakt' : 'stanna'); f.cd = 4.5; } else if (m === 'follow') { sag(g, 'folj'); f.cd = 5; } else if (m === 'down') sag(g, 'omkull', 1.2); } else if (g.mode === 'chase' && f.cd < 0) { f.cd = 5 + Math.random() * 3; sag(g, g.boss ? 'vakt' : 'stanna'); }
-      if (g.scan > f.scan + .5) sag(g, 'koll'); if (g.bip && !f.bip && g.scan > 0) sag(g, 'bra', 1.95, 1.6); f.scan = g.scan || 0; f.bip = g.bip; }
+      if (m_(g) && f.cd < 0) { f.cd = 5 + Math.random() * 4; sag(g, 'folj2', 1.95, 3); } if (g.scan > f.scan + .5) sag(g, 'koll'); if (g.bip && !f.bip && g.scan > 0) sag(g, 'bra', 1.95, 1.6); f.scan = g.scan || 0; f.bip = g.bip; }
     if ((radT -= dt) < 0) { radT = 5 + Math.random() * 4; const g = guards.filter(g => g.mode === 'line' && Math.hypot(g.x - P.x, g.z - P.z) < BORTA).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; if (g) sag(g, 'rad'); }
     const n = PLANK.nu; if (n && n.stopp > .6 && n.v < .3 && n.jag.length) { if ((fastT -= dt) < 0) { fastT = 3.4; const j = n.jag[fastN++ % n.jag.length]; if (j.h.G.visible) sag(j, 'fast'); } } else if (n && !n.stopp && n.v > 1 && (fastT -= dt) < 0) { fastT = 4 + Math.random() * 3; const j = n.jag[0]; if (j && j.h.G.visible) sag(j, j.h === PLANK.JAG[2] ? 'vakt' : 'stanna'); }
   }

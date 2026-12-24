@@ -1,5 +1,24 @@
 // Ljus, material och efterbehandling
 const GFX = (() => {
+  // Svängarna: spelet räknar på raka stationer, men när bilden ritas böjs rummet i sidled runt kameran. Då följer perrong, spår, tåg och folk samma båge
+  // Varje rad: stationens mitt, krökning (1/m, + är åt höger söderut), rak del i mitten, var bågen är full, var den börjar släppa och var den är slut
+  // Slussen och Gamla stan är mätta på kartan (OpenStreetMap), Rådmansgatan är uppmätt ur ett foto (ungefär)
+  const SVANG = [[420, 1 / 330, 0, 0, 70, 92], [1200, -1 / 280, 0, 0, 64, 80], [1700, -1 / 370, 52, 72, 130, 165], [2300, 1 / 420, 0, 0, 74, 102]];
+  const trap = (a, A, w) => { if (a <= A) return [a * a / 2, a]; const v = Math.min(a - A, w), S = A + v - v * v / (2 * w), f = A * A / 2 + A * v + v * v / 2 - v * v * v / (6 * w); return [f + S * Math.max(0, a - A - w), S]; };
+  const bF = (s, x) => { const t = x - s[0], a = Math.abs(t), p = trap(a, s[4], s[5] - s[4]), q = s[3] ? trap(a, s[2], s[3] - s[2]) : [0, 0]; return [s[1] * (p[0] - q[0]), Math.sign(t) * s[1] * (p[1] - q[1])]; };
+  // Under gröna och röda perrongen på T-Centralen är gångarna raka, så där släpper böjningen
+  const boj = (x, cx, cy) => { const n = cx < 800 ? 0 : cx < 1450 ? 1 : cx < 2000 ? 2 : 3, s = SVANG[n]; if (Math.abs(cx - s[0]) > 420) return 0; let k = 1; if (n === 1) { k = Math.min(1, Math.max(0, (cy + 8.6) / 2.6)); k *= k * (3 - 2 * k); } if (!k) return 0; const a = bF(s, x), b = bF(s, cx); return (a[0] - b[0] - b[1] * (x - cx)) * k; };
+  const FL = v => { const q = String(v); return /[.e]/.test(q) ? q : q + '.'; }, V4 = s => `vec4(${s.slice(2).map(FL).join(',')})`, BOJ = `
+vec2 bojT(float a,float A,float w){ if(a<=A) return vec2(a*a*.5,a); float v=min(a-A,w),S=A+v-v*v/(2.*w); return vec2(A*A*.5+A*v+v*v*.5-v*v*v/(6.*w)+S*max(0.,a-A-w),S); }
+vec2 bojF(vec2 s,vec4 r,float x){ float t=x-s.x,a=abs(t); vec2 p=bojT(a,r.z,r.w-r.z); if(r.y>0.) p-=bojT(a,r.x,r.y-r.x); return vec2(p.x,p.y*sign(t))*s.y; }
+vec2 boj(float x,vec2 c){ vec2 s; vec4 r; float cx=c.x,k=1.; if(cx<800.){ s=vec2(${SVANG[0].slice(0, 2).map(FL)}); r=${V4(SVANG[0])}; } else if(cx<1450.){ s=vec2(${SVANG[1].slice(0, 2).map(FL)}); r=${V4(SVANG[1])}; k=smoothstep(-8.6,-6.,c.y); } else if(cx<2000.){ s=vec2(${SVANG[2].slice(0, 2).map(FL)}); r=${V4(SVANG[2])}; } else { s=vec2(${SVANG[3].slice(0, 2).map(FL)}); r=${V4(SVANG[3])}; }
+  if(abs(cx-s.x)>420.||k<=0.) return vec2(0.); vec2 a=bojF(s,r,x),b=bojF(s,r,cx); return vec2(a.x-b.x-b.y*(x-cx),a.y-b.y)*k; }
+`;
+  { const S = THREE.ShaderChunk, a = 'mvPosition = modelViewMatrix * mvPosition;'; if (!S.project_vertex.includes(a)) throw Error('böj'); S.common += BOJ;
+    // lampornas skuggkamera har mycket vid vinkel (liten projektion) och ska se det raka rummet
+    S.project_vertex = S.project_vertex.replace(a, 'float bojX=(modelMatrix*mvPosition).x; ' + a + ' if(projectionMatrix[1][1]>.5) mvPosition.xyz+=viewMatrix[2].xyz*boj(bojX,-vec2(dot(viewMatrix[0].xyz,viewMatrix[3].xyz),dot(viewMatrix[1].xyz,viewMatrix[3].xyz))).x;'); }
+  // Det som hamnar utanför bild sorteras bort efter var det ritas, inte var det räknas
+  let bojC = null; { const F = THREE.Frustum.prototype, f0 = F.intersectsSphere, q = new THREE.Sphere(); F.intersectsSphere = function (s) { if (bojC === null) return f0.call(this, s); const x = s.center.x, r = s.radius, bx = bojC.x, by = bojC.y, m = boj(x, bx, by); if (r > 1e4) return true; q.center.copy(s.center); q.center.z += m; q.radius = r + Math.max(Math.abs(boj(x + r, bx, by) - m), Math.abs(boj(x - r, bx, by) - m)); return f0.call(this, q); }; }
   const T = THREE, mats = [], SK = { value: 0 }; // SK: 1 medan skuggkartorna ritas, då hoppas all ljusräkning över
   // Ljuset räknas ut per bildpunkt från var lamporna faktiskt sitter
   const LIGHT = `
@@ -92,7 +111,7 @@ vec3 slit(vec3 p, vec3 n){
     : `{ vec2 q=vec2(vWP.x,vWP.z+vWP.y*1.6); float sl=vn(q*.9)*.6+vn(q*4.3)*.4; roughnessFactor=clamp(roughnessFactor*mix(.62,1.5,sl),.05,1.); }`)).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   float lvl; vec3 wN=inverseTransformDirection(geometry.normal,viewMatrix); vec3 pl; bool dj=vWP.x>1040.&&vWP.x<1360.&&(vWP.y<-2.05||vWP.z>11.05||vWP.y<-.3&&abs(vWP.z)<4.35&&abs(vWP.x-1200.)>72.6); if(dj){ djupzon(vWP); pl=djupljus(vWP,wN,lvl); } else { pl=placeLight(vWP,wN,lvl)` + (folk ? '' : '*slit(vWP,wN)') + `; }
   reflectedLight.indirectDiffuse=vec3(0.); reflectedLight.directDiffuse+=pl*material.diffuseColor; reflectedLight.indirectSpecular*=lvl; reflectedLight.indirectSpecular*=.82;
-  { vec3 wV=inverseTransformDirection(geometry.viewDir,viewMatrix); float nv=clamp(dot(wN,wV),0.,1.), ra=clamp(material.specularRoughness,.06,1.); vec3 F=material.specularColor+(vec3(1.)-material.specularColor)*pow(1.-nv,5.)*(1.-ra*.75); vec3 wR=reflect(-wV,wN); float lg; if(dj) lg=djupglans(vWP,wR,ra); else lg=lampglans(vWP,wR,ra); reflectedLight.directSpecular+=F*lg*vec3(3.6,3.45,3.2)*(1.+1.1*smoothstep(.8,.97,wN.y)); }` + (folk ? `
+  { vec3 wV=inverseTransformDirection(geometry.viewDir,viewMatrix); wV=normalize(vec3(wV.xy,wV.z-boj(vWP.x,cameraPosition.xy).y*wV.x)); float nv=clamp(dot(wN,wV),0.,1.), ra=clamp(material.specularRoughness,.06,1.); vec3 F=material.specularColor+(vec3(1.)-material.specularColor)*pow(1.-nv,5.)*(1.-ra*.75); vec3 wR=reflect(-wV,wN); float lg; if(dj) lg=djupglans(vWP,wR,ra); else lg=lampglans(vWP,wR,ra); reflectedLight.directSpecular+=F*lg*vec3(3.6,3.45,3.2)*(1.+1.1*smoothstep(.8,.97,wN.y)); }` + (folk ? `
   // hud: ljuset går en bit in och kommer ut varmare i övergången till skugga. Tyg: fina trådar på nära håll
   { float sk=clamp(1.-dot(pl,vec3(.33))*1.1,0.,1.); reflectedLight.directDiffuse+=hudm*material.diffuseColor*vec3(.085,.036,.02)*(.35+sk)*lvl; 
 #ifdef USE_UV
@@ -129,7 +148,7 @@ vec3 slit(vec3 p, vec3 n){
     // Skuggor från lysrören närmast kameran: en karta för det som står still (ritas en gång per lampa) och en för människor (ritas hela tiden)
     const LN = .12, LF = 34, SB = 640, lampor = Array.from({ length: 6 }, (_, i) => ({ i, id: '', cam: new T.PerspectiveCamera(146, 1, LN, LF), m: new T.Matrix4(), p: new T.Vector4() })); let SS, SD, statiska = null, rorliga = [], koll = 0, tur = 0;
     const scS = new T.Scene(), scD = new T.Scene(); scS.autoUpdate = scD.autoUpdate = false;
-    const mAO = sm(REC + `uniform vec2 px; uniform float pr,lj; uniform mat4 iV,LM[6]; uniform vec4 LP[6]; uniform sampler2D tS,tR; 
+    const mAO = sm(REC + BOJ + `uniform vec2 px; uniform float pr,lj; uniform mat4 iV,LM[6]; uniform vec4 LP[6]; uniform sampler2D tS,tR; 
       float sk1(sampler2D t,vec2 c,float z){ float q=texture2D(t,c).x*2.-1.; return step(z,2.*.12*34./(.12+34.-q*(34.-.12))); }
       float lampa(int i,mat4 M,vec4 L,vec3 P,vec3 n,float a,inout float sw){ vec3 d=L.xyz-P; float l=length(d); d/=l; float w=max(dot(n,d)*.72+.28,0.)/(l*l*.35+.6); sw+=w; if(L.w<=0.) return w;
         P+=n*.02+d*.015; vec4 h=M*vec4(P,1.); if(h.w<.1) return w; vec2 g=h.xy/h.w; float kant=smoothstep(1.,.86,max(abs(g.x),abs(g.y))); if(kant<=0.) return w; float z=h.w-.025-.006*l,s=0.; vec2 o=vec2(float(i-(i/3)*3),float(i/3));
@@ -140,7 +159,7 @@ vec3 slit(vec3 p, vec3 n){
       vec3 r=vp(u+vec2(px.x,0.))-P,l=P-vp(u-vec2(px.x,0.)),t=vp(u+vec2(0.,px.y))-P,b=P-vp(u-vec2(0.,px.y)); vec3 N=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b));
       float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,s=0.,R=min(.85*pr/-P.z,.24);
       for(int i=0;i<8;i++){ float f=(float(i)+.6)/8.,g=a+float(i)*2.4; vec2 o=vec2(cos(g),sin(g)*px.y/px.x)*R*f, k=sn(u+o); if(k.x<0.||k.y<0.||k.x>1.||k.y>1.) continue; vec3 v=vp(k)-P; float d=dot(v,v); s+=max(dot(v,N)-.012-.002*-P.z,0.)/(d+.03)*smoothstep(1.4,.5,sqrt(d)); }
-      float sh=1.; if(lj>.5&&-P.z<34.){ if(dot(N,P)>0.) N=-N; vec3 W=(iV*vec4(P,1.)).xyz,n=mat3(iV[0].xyz,iV[1].xyz,iV[2].xyz)*N; float zt=abs(W.z); if(W.y>-1.4&&W.y<LP[0].y&&!(abs(zt-6.2)<1.43&&W.y>-.05&&W.y<2.5)){ float v=0.,w=1e-4;
+      float sh=1.; if(lj>.5&&-P.z<34.){ if(dot(N,P)>0.) N=-N; vec3 W=(iV*vec4(P,1.)).xyz; W.z-=boj(W.x,iV[3].xy).x; vec3 n=mat3(iV[0].xyz,iV[1].xyz,iV[2].xyz)*N; float zt=abs(W.z); if(W.y>-1.4&&W.y<LP[0].y&&!(abs(zt-6.2)<1.43&&W.y>-.05&&W.y<2.5)){ float v=0.,w=1e-4;
         v+=lampa(0,LM[0],LP[0],W,n,a,w); v+=lampa(1,LM[1],LP[1],W,n,a+1.,w); v+=lampa(2,LM[2],LP[2],W,n,a+2.,w); v+=lampa(3,LM[3],LP[3],W,n,a+3.,w); v+=lampa(4,LM[4],LP[4],W,n,a+4.,w); v+=lampa(5,LM[5],LP[5],W,n,a+5.,w); sh=mix(v/w,1.,smoothstep(20.,34.,-P.z)); } }
       gl_FragColor=vec4(clamp(1.-s*.215,0.,1.),sh,0.,1.); }`, { tD: null, iP: cam.projectionMatrixInverse, px: new T.Vector2(), pr: 1, lj: 0, iV: cam.matrixWorld, LM: lampor.map(l => l.m), LP: lampor.map(l => l.p), tS: null, tR: null });
     const mB = sm('varying vec2 u; uniform sampler2D t; uniform vec2 d; uniform float th; void main(){ vec3 s=vec3(0.); float w=0.; for(int i=-6;i<=6;i++){ float g=exp(-float(i*i)/14.); vec3 c=texture2D(t,u+d*float(i)).rgb; if(th>0.) c=max(min(c,vec3(6.))-th,0.); s+=c*g; w+=g; } gl_FragColor=vec4(s/w,1.); }', { t: null, d: new T.Vector2(), th: 1 });
@@ -184,8 +203,9 @@ vec3 slit(vec3 p, vec3 n){
       for (const l of lampor) if (l.ny || (l.p.w > .02 && (l.i + tur) % 3 === 0)) { l.ny = 0; ruta(SD, l, scD); }
       ren.autoClear = ac; SK.value = 0; u.lj.value = 1; }
     const run = (m, to) => { qm.material = m; ren.setRenderTarget(to); ren.render(sc, oc); };
-    function draw(floorY, ref) { if (q < 0) { if (!TEL) { ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.25; } ren.setRenderTarget(null); ren.render(scene, cam); if (!TEL) ren.toneMapping = T.NoToneMapping; api.calls = ren.info.render.calls; api.tris = ren.info.render.triangles; return; } const au = scene.autoUpdate; if (q > 1) { if (au) { scene.updateMatrixWorld(); scene.autoUpdate = false; } if (!cam.parent) cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); skuggor(); }
-      const pe = cam.projectionMatrix.elements, j8 = pe[8], j9 = pe[9]; if (q > 1) { PVn.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); bildn = bildn % 16 + 1; pe[8] += (hal(bildn, 2) - .5) * 2 / A.width; pe[9] += (hal(bildn, 3) - .5) * 2 / A.height; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); } ren.setRenderTarget(A); ren.render(scene, cam); scene.autoUpdate = au; const c = ren.info.render.calls, tr = ren.info.render.triangles; const a = mAO.uniforms, b = mB.uniforms, k = mC.uniforms;
+    function draw(floorY, ref) { try { rita(floorY, ref); } finally { bojC = null; } }
+    function rita(floorY, ref) { if (q < 0) { bojC = cam.position; if (!TEL) { ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.25; } ren.setRenderTarget(null); ren.render(scene, cam); if (!TEL) ren.toneMapping = T.NoToneMapping; api.calls = ren.info.render.calls; api.tris = ren.info.render.triangles; return; } const au = scene.autoUpdate; if (q > 1) { if (au) { scene.updateMatrixWorld(); scene.autoUpdate = false; } if (!cam.parent) cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); skuggor(); }
+      const pe = cam.projectionMatrix.elements, j8 = pe[8], j9 = pe[9]; if (q > 1) { PVn.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); bildn = bildn % 16 + 1; pe[8] += (hal(bildn, 2) - .5) * 2 / A.width; pe[9] += (hal(bildn, 3) - .5) * 2 / A.height; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); } ren.setRenderTarget(A); bojC = cam.position; ren.render(scene, cam); bojC = null; scene.autoUpdate = au; const c = ren.info.render.calls, tr = ren.info.render.triangles; const a = mAO.uniforms, b = mB.uniforms, k = mC.uniforms;
       if (q > 1) { a.tD.value = A.depthTexture; a.pr.value = cam.projectionMatrix.elements[0] * .5; run(mAO, ao); }
       b.t.value = A.texture; b.th.value = 1.05; b.d.value.set(1 / b1.width, 0); run(mB, b1); b.t.value = b1.texture; b.th.value = 0; b.d.value.set(0, 1 / b1.height); run(mB, b2); b.t.value = b2.texture; b.d.value.set(2.2 / b1.width, 0); run(mB, b1); b.t.value = b1.texture; b.d.value.set(0, 2.2 / b1.height); run(mB, b2);
       k.tC.value = A.texture; k.tA.value = ao.texture; k.tB.value = b2.texture; k.tD.value = A.depthTexture; k.fy.value = floorY; k.ref.value = ref; k.qq.value = q;
@@ -193,5 +213,5 @@ vec3 slit(vec3 p, vec3 n){
       else { run(mC, null); pe[8] = j8; pe[9] = j9; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); } api.calls = c; api.tris = tr; }
     const api = { size, draw, glom() { for (const l of lampor) l.id = ''; koll = 0; }, get q() { return q; }, set q(v) { q = v; size(); } }; return api;
   }
-  return { TEL, mat, tiles, rough, env, post, mats, wrap, cv };
+  return { TEL, mat, tiles, rough, env, post, mats, wrap, cv, boj, SVANG };
 })();

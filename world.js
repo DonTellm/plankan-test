@@ -102,6 +102,14 @@ class Batch {
     const r = { 'z+': [1, 0], 'z-': [-1, 0], 'x+': [0, -1], 'x-': [0, 1] }[f], a = r[0] * w / 2, b = r[1] * w / 2;
     this.q(mat, [x-a,y-h/2,z-b], [x+a,y-h/2,z+b], [x+a,y+h/2,z+b], [x-a,y+h/2,z-b], undefined, [[0,0],[1,0],[1,1],[0,1]]);
   }
+  // Långa ytor skivas var sjätte meter där rummet böjs, så att de kan följa bågen. zoner: [[x0, x1], …]
+  skiva(zoner, steg = 6) { for (const [k, o] of this.m) { const U = { p: [], n: [], u: [], c: [] }; let andrat = false;
+      const ut = v => { U.p.push(v[0], v[1], v[2]); U.n.push(v[3], v[4], v[5]); U.u.push(v[6], v[7]); U.c.push(v[8], v[9], v[10]); }, mix = (a, b, t) => a.map((q, i) => q + (b[i] - q) * t);
+      const klipp = (P, x, s) => { const R = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], da = (a[0] - x) * s, db = (b[0] - x) * s; if (da >= 0) R.push(a); if (da * db < 0) R.push(mix(a, b, da / (da - db))); } return R; };
+      for (let i = 0; i < o.p.length / 9; i++) { const V = [0, 1, 2].map(j => { const a = (i * 3 + j) * 3, b = (i * 3 + j) * 2; return [o.p[a], o.p[a + 1], o.p[a + 2], o.n[a], o.n[a + 1], o.n[a + 2], o.u[b], o.u[b + 1], o.c[a], o.c[a + 1], o.c[a + 2]]; }), lo = Math.min(V[0][0], V[1][0], V[2][0]), hi = Math.max(V[0][0], V[1][0], V[2][0]);
+        const X = []; if (hi - lo > steg + 1) for (const [a, b] of zoner) for (let x = Math.ceil(Math.max(lo, a) / steg) * steg; x <= Math.min(hi, b); x += steg) if (x > lo + .4 && x < hi - .4) X.push(x);
+        if (!X.length) { V.forEach(ut); continue; } andrat = true; let rest = V; for (const x of [...X.sort((a, b) => a - b), null]) { const P = x === null ? rest : klipp(rest, x, -1); for (let j = 1; j + 1 < P.length; j++) { ut(P[0]); ut(P[j]); ut(P[j + 1]); } if (x !== null) rest = klipp(rest, x, 1); } }
+      if (andrat) this.m.set(k, U); } return this; }
   // cell: dela upp i bitar längs spåret, så att bara det som är i närheten ritas
   build(parent, cell) {
     for (const p of this.people) { parent.add(p); p.updateMatrix(); p.matrixAutoUpdate = false; }
@@ -183,12 +191,12 @@ function platform(ox, name, wm, style) { // style: vault (valv), flat (lågt tak
     W.box('col', a, b, 0, .01, s * (4.38 - I), s * (PW - I), 0x9aa09f); W.box('col', a, b, -1.1, -.15, s * (4.2 - I), s * (4.3 - I), 0x24282a); track(a, b, s, I); if (out) continue;
     const f = s > 0 ? 'z-' : 'z+', TH = vaulted ? 3 : top(7.8), H = vaulted ? 3 : 2.7, slu = name === 'Slussen', nm = x => W.sign(namnbricka(name), x, 1.75, s * 7.772, 1.15, .19, f);
     W.box('col', a, b, -1.1, -.2, s * 7.78, s * 7.9, 0x1d2123); for (const y of [-.42, -.52, -.62]) W.tube('col', [a, y, s * 7.74], [b, y, s * 7.74], .025, y < -.6 ? 0x6a3a2c : 0x15181a, 6);
-    if (tc && s < 0) { W.box('conc', a, b, -.2, .2, s * 7.76, s * 7.9, 0x8a857b); for (let k = 0; k < 10; k++) W.box('kakel', a, b, .2 + k * .29, .2 + (k + 1) * .29, s * 7.8, s * 7.9, k % 2 ? 0x9b948a : 0xf2efe6); }
+    if (tc && rod) { W.box('conc', a, b, -.2, .2, s * 7.76, s * 7.9, 0x8a857b); for (let k = 0; k < 10; k++) W.box('kakel', a, b, .2 + k * .29, .2 + (k + 1) * .29, s * 7.8, s * 7.9, k % 2 ? 0x9b948a : 0xf2efe6); }
     else if (slu && s < 0) { W.box('blackt', a, b, -.2, H, s * 7.8, s * 7.9); } else if (slu) { W.box('kakel', a, b, .3, H, s * 7.8, s * 7.9, 0xbfd4ea); W.box('blackt', a, b, -.2, .3, s * 7.77, s * 7.9); }
     else { W.box(wm, a, b, .16, H, s * 7.8, s * 7.9); W.box('blackt', a, b, -.2, .16, s * 7.78, s * 7.9); }
     if (!vaulted) { W.box('putstak', a, b, H, TH + .05, s * 7.8, s * 7.9, S.tak || 0xeeeae0); W.box('col', a, b, H - .02, H + .05, s * 7.72, s * 7.8, 0xd8d4c8); }
     if (vaulted) { W.box('col', a, b, 2.94, 3.02, s * 7.7, s * 7.8, 0x3a4246); for (let x = a + 4; x < b - 9; x += 12.2) { for (let k = 0; k < 5; k++) { const i = Math.round((x - a - 4) / 12.2) * 5 + k; reklam(x + k * 1.56, 1.5, s, 1.45, 2.03, i % 10 === 2 ? 'pal' + ((i / 10 | 0) + (s > 0 ? 0 : 3)) % 6 : aff(i)); } nm(x + 9.2); } }
-    else if (tc && s > 0) for (let x = a + 6; x < b - 3; x += 8.2) nm(x);
+    else if (tc && (!rod || s > 0)) { for (let x = a + 6; x < b - 3; x += 8.2) if (rod || s > 0 || Math.abs(x - ox) > 39) nm(x); }
     else if (slu && s > 0) for (let x = a + 5; x < b - 10; x += 9) { nm(x + 3.4); nm(x + 5.6); }
     else for (let x = a + 4; x < b - 12; x += 17.4) { if (name === 'Hötorget' && Math.abs(x + 6 - (ox - 6)) < 21) { for (let k = 0; k < 4; k++) if (Math.abs(x + 2 + k * 4.4 - ox + 6) > 12) nm(x + 2 + k * 4.4); continue; } for (let k = 0; k < 6; k++) reklam(x + k * 1.5, 1.4, s, 1.4, 2, aff(k + Math.round(x))); reklam(x + 10.5, 1.4, s, 3.6, 2, ++bredN % 2 ? 'palb' + (bredN >> 1) % 2 : BRED[(bredN >> 1) % 3]); nm(x + 14.1); }
   }
