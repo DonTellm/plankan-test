@@ -29,12 +29,12 @@ vec3 djupljus(vec3 p, vec3 n0, out float lvl){
 float djupglans(vec3 p, vec3 rr, float ra){ float t0=(dZ.y-p.y)/max(rr.y,.02), t=clamp(t0,0.,60.), w=.1+t*ra*ra*1.15, rl=mix(rr.z,rr.x,dL.y), rs=mix(rr.x,rr.z,dL.y), a=(abs(dL.x+rl*t)-dZ.z)/w; return (1.-dC)*exp(-a*a)*.13/w*(1.+.6*cos((dL.z+rs*t)*2.2)*exp(-w*1.2))*dZ.w*step(.02,rr.y)*step(0.,t0)*step(t0,60.); }
 vec3 placeLight(vec3 p, vec3 n, out float lvl){
   float ox = p.x<210.?0.:p.x<610.?420.:p.x<1000.?800.:p.x<1450.?1200.:p.x<2020.?1700.:2300., dx=abs(p.x-ox);
-  vec3 warm=vec3(1.,.965,.9); float ly = ox<1.?5.1:ox>1450.&&ox<2020.?4.4:4.05, lz=ox<1.?2.5:ox>1450.&&ox<2020.?2.3:2.95, e=0.; vec3 golv=ox<1.?vec3(.95,.97,1.):ox<500.?vec3(1.,.92,.76):ox<900.?vec3(.96,.9,.82):ox<1300.?vec3(1.,.95,.85):vec3(1.,.86,.62);
+  vec3 warm=vec3(1.,.965,.9); float ly = ox<1.?5.1:ox>1450.&&ox<2020.?4.4:4.3, lz=ox<1.?2.5:ox>1450.&&ox<2020.?2.3:3.4, e=0.; vec3 golv=ox<1.?vec3(.95,.97,1.):ox<500.?vec3(1.,.92,.76):ox<900.?vec3(.96,.9,.82):ox<1300.?vec3(1.,.95,.85):vec3(1.,.86,.62);
   for(int i=0;i<2;i++){ vec2 L=vec2((i==0?-lz:lz)-p.z, ly-p.y); float d=length(L); e+=max(dot(n.yz,vec2(L.y,L.x))/d*.86+.14,0.)/(d+.35)*(1.+.3*cos((p.x-ox+66.8)*1.0472)/(1.+d*.32)); }
   float zt=abs(p.z), tr=length(vec2(7.5-zt,2.8-p.y));
-  float plat=e*2.3+.07+.05*n.y+.09/(tr*tr+.35);
+  float plat=e*(ox<1.?1.9:1.95)+.035+.03*n.y+.05/(tr*tr+.35); plat*=mix(1.,.62,smoothstep(4.7,7.6,zt));
   plat*=mix(.22,1.,smoothstep(-1.25,.02,p.y));
-  float hall=.37+.34*max(n.y,0.)+.09*abs(n.z)+.12*max(-n.y,0.)+(.07+.12*max(n.y,0.))*cos(p.x*1.5708)*cos(p.z*1.1)+.07*cos(p.x*.41+1.)*max(n.y,0.);
+  float hall=.27+.25*max(n.y,0.)+.07*abs(n.z)+.13*max(-n.y,0.)+(.07+.13*max(n.y,0.))*cos(p.x*1.5708)*cos(p.z*1.1)+.07*cos(p.x*.41+1.)*max(n.y,0.);
   float tun=.075+.05*max(n.z*sign(-p.z),0.)*smoothstep(-1.,2.5,p.y);
   vec3 tl=vec3(mod(p.x+7.,14.)-7.,p.y-2.27,zt-7.45); float td=dot(tl,tl); vec3 tn=vec3(n.x,n.y,n.z*sign(p.z)); tun=tun*.8+.75*(.3+.7*max(dot(tn,-tl)/sqrt(td+.01),0.))/(td*.55+.7);
   bool upper=(p.y>2.95||(zt<4.62&&p.y>-.3))&&dx<120.&&(p.x>ox||ox<1300.);
@@ -42,7 +42,7 @@ vec3 placeLight(vec3 p, vec3 n, out float lvl){
   float E=mix(outside,plat,k); lvl=mix(upper?.85:.1,1.,k);
   float inTrain=step(abs(zt-6.2),1.445)*step(-.05,p.y)*step(p.y,2.45);
   if(inTrain>.5){ float zl=zt-6.2; vec2 La=vec2(2.36-p.y,-zl); float da=length(La)+.02, t=max(dot(vec2(n.y,n.z*sign(p.z)),La)/da*.74+.26,0.)/(da*.7+.42)*1.02+.15+.1*max(-n.y,0.); t*=1.-.55*smoothstep(.7,1.1,abs(zl))*(1.-smoothstep(.08,.42,p.y)); E=mix(max(E*.5,t),max(E,t),.35); lvl=max(lvl,.75); }
-  vec3 c=E*warm; c+=k*(1.-inTrain)*smoothstep(-.4,.2,p.y)*golv*((.24+.07*cos((p.x-ox+66.8)*1.0472)*cos(zt*1.1-2.6))*max(-n.y,0.)+.07*(1.-abs(n.y))); // ljus som studsar från golvet
+  vec3 c=E*warm; c+=k*(1.-inTrain)*smoothstep(-.4,.2,p.y)*golv*((.2+.05*cos((p.x-ox+66.8)*1.0472)*cos(zt*1.1-2.6))*max(-n.y,0.)+.04*(1.-abs(n.y))); // ljus som studsar från golvet
   // hörnen: mindre ljus når in där vägg möter golv och tak, och under perrongkanten
   { float inne=k*(1.-inTrain)*step(-.05,p.y)*(1.-smoothstep(1440.,1500.,p.x)*(1.-smoothstep(1935.,1985.,p.x))), v=1.-abs(n.y); c*=1.-inne*v*(.34*exp(-max(p.y,0.)*2.6)+.3*exp(-max(ly-p.y,0.)*2.2)); c*=1.-inne*max(-n.y,0.)*.3*smoothstep(5.2,7.8,zt); }
   float o=smoothstep(1440.,1500.,p.x)*(1.-smoothstep(1935.,1985.,p.x));
@@ -50,7 +50,7 @@ vec3 placeLight(vec3 p, vec3 n, out float lvl){
   else if(o>0.){ vec3 s=normalize(vec3(-.42,.62,.62)); float t=(4.1-p.y)/s.y; vec3 h=p+s*t; float sh=1.; 
     if(p.y<4.09) sh=1.-(1.-smoothstep(13.1,13.6,abs(h.z-8.15)))*(1.-smoothstep(73.,74.,abs(h.x-1700.)));
     float roof=p.y<4.09?(1.-.5*(1.-smoothstep(9.,14.,abs(p.z-8.15)))*(1.-smoothstep(70.,80.,dx))):1.;
-    vec3 day=(vec3(.42,.5,.62)*(.75+.3*n.y)+vec3(.12,.1,.08)*max(-n.y,0.))*roof*1.15+vec3(1.5,1.28,.98)*max(dot(n,s),0.)*sh; if(p.y<-1.&&zt>4.2&&zt<8.2) day*=.6;
+    vec3 day=(vec3(.5,.49,.47)*(.75+.3*n.y)+vec3(.05,.045,.04)*max(-n.y,0.))*(p.y<4.09?mix(.42,1.,smoothstep(.5,1.,roof)):1.)*roof*1.15+vec3(1.5,1.28,.98)*max(dot(n,s),0.)*sh; if(p.y<-1.&&zt>4.2&&zt<8.2) day*=.6;
     { float zb=p.z>8.?abs(p.z-15.9):zt; vec2 L=vec2(3.1-zb,3.7-p.y); float d=length(L); day+=vec3(.93,.97,1.)*k*(max(dot(vec2(n.y,-n.z*sign(p.z>8.?p.z-15.9:p.z)),vec2(L.y,-L.x))/d,0.)*.9+.12)/(d+.5)*step(p.y,4.35); } if(inTrain>.5) day=max(day*.7,vec3(.6)); c=mix(c,day,o); lvl=mix(lvl,.45+.55*sh*roof,o); }
   // kupén i bilen på Slussen: svagt ljus från instrumenten, lampan i taket och listerna i dörrarna
   if(abs(p.x-2301.35)<1.55&&zt<.845&&p.y>.21&&p.y<1.535){ vec3 a=vec3(2302.42,.92,0.)-p, b=vec3(2301.1,1.5,0.)-p; float da=dot(a,a), db=dot(b,b); c=vec3(1.,.42,.16)*(.25+.75*max(dot(n,a)/sqrt(da+.01),0.))*.55/(da+.3)+vec3(1.,.86,.7)*(.35+.65*max(dot(n,b)/sqrt(db+.01),0.))*.5/(db+.25)+vec3(.42,.2,.95)*(.12+.3*smoothstep(.45,.82,zt))+.06; lvl=.35; }
@@ -59,7 +59,7 @@ vec3 placeLight(vec3 p, vec3 n, out float lvl){
 float lampglans(vec3 p, vec3 rr, float ra){
   float ox = p.x<210.?0.:p.x<610.?420.:p.x<1000.?800.:p.x<1450.?1200.:p.x<2020.?1700.:2300., dx=abs(p.x-ox), zt=abs(p.z);
   if(dx>73.||p.y<-1.3||rr.y<.02||(abs(zt-6.2)<1.4&&p.y>-.04&&p.y<2.45)) return 0.;
-  float ly = ox<1.?5.1:ox>1450.&&ox<2020.?4.4:4.05, lz=ox<1.?2.5:ox>1450.&&ox<2020.?2.3:2.95, t=(ly-p.y)/rr.y; if(t<0.||t>60.) return 0.;
+  float ly = ox<1.?5.1:ox>1450.&&ox<2020.?4.4:4.3, lz=ox<1.?2.5:ox>1450.&&ox<2020.?2.3:3.4, t=(ly-p.y)/rr.y; if(t<0.||t>60.) return 0.;
   vec3 h=p+rr*t; float w=.1+t*ra*ra*1.15, a=(abs(h.z)-lz)/w, e=exp(-a*a)*.13/w;
   return e*(1.+.75*cos((h.x-ox+66.8)*1.0472)*exp(-w*1.2))*smoothstep(76.,70.,abs(h.x-ox));
 }
@@ -73,7 +73,7 @@ vec3 slit(vec3 p, vec3 n){
     if(p.y>-.2||p.x<1400.){ float g=vn(p.xz*vec2(.22,.6)+7.)*.5+vn(p.xz*vec2(.9,2.6))*.3+vn(p.xz*9.)*.2, gang=1.-.12*exp(-pow((zt-3.2)*1.1,2.)); // gångstråk och smuts
       s*=mix(.6,.96,smoothstep(.2,.8,g))*gang; float st=vn(p.xz*vec2(14.,1.3)+3.)*vn(p.xz*vec2(1.1,17.)); s*=1.-.13*smoothstep(.42,.75,st); }
     return vec3(s,s*.987,s*.965); }
-  if(n.y<-.6) return vec3(mix(.84,1.05,vn(p.xz*.45)*.6+vn(p.xz*1.9)*.4));
+  if(n.y<-.6) return vec3(mix(.94,1.03,vn(p.xz*.45)*.6+vn(p.xz*1.9)*.4));
   vec2 q=vec2(abs(n.x)>.6?p.z:p.x,p.y); float s=mix(.8,1.07,vn(vec2(q.x*3.3,q.y*.4))*.5+vn(q*.8)*.5); if(zt>7.) s*=mix(.72,1.,smoothstep(-.2,1.1,p.y));
   return vec3(s,s*.994,s*.982); }
 `;
