@@ -1,6 +1,6 @@
 // Gör testversionen till en app på telefonens hemskärm. Spelets egna filer är desamma, utom en rad i world.js som håller reda på byggdatan.
 {
-  const mobil = matchMedia('(pointer:coarse)').matches, app = matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone;
+  const mobil = matchMedia('(pointer:coarse)').matches, app = matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone || !!window.NATIV;
   const css = document.createElement('style'); css.textContent = 'html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}canvas,#hud,#hud *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}canvas{touch-action:none}#vrid{position:fixed;inset:0;z-index:200;background:#070a0c;color:#fff;display:none;place-content:center;justify-items:center;gap:18px;text-align:center;padding:24px;font:600 24px/1.3 "Barlow Condensed",Arial}#vrid i{width:54px;height:92px;border:4px solid #fff;border-radius:12px;animation:vrid 2.2s ease-in-out infinite}@keyframes vrid{0%,25%{transform:none}60%,100%{transform:rotate(-90deg)}}@media(prefers-reduced-motion:reduce){#vrid i{animation:none;transform:rotate(-90deg)}}#hem{margin:14px 0 0;font-size:15px}@media(pointer:coarse) and (max-height:500px){#start,#end{padding-left:max(22px,env(safe-area-inset-left))!important;justify-content:flex-start!important}#start h1{order:-3;font-size:44px;margin-bottom:12px}#start #go{order:-2;margin:0 0 6px}#start #tk,#start #hem{order:-1;margin:4px 0 0;line-height:1.5}#start #hem{margin-bottom:16px}}'; document.head.append(css);
   if (mobil) {
     const v = document.createElement('div'); v.id = 'vrid'; v.innerHTML = '<i></i><span>Vrid telefonen för att spela</span>'; document.body.append(v);
@@ -29,5 +29,5 @@
   // Byggdatan för stationerna tog nästan 1 GB och behövs inte när allt är byggt
   { const t = setInterval(() => { if (document.getElementById('go').disabled) return; clearInterval(t); for (const b of Batch.alla) b.m.clear(); Batch.alla.length = 0; if (mobil) setTimeout(slapp, 800); }, 300); }
   // Filerna sparas när spelet har laddats, så att appen startar snabbt och fungerar utan nät
-  if ('serviceWorker' in navigator) { const t = setInterval(() => { if (document.getElementById('go').disabled) return; clearInterval(t); navigator.serviceWorker.register('sw.js').catch(() => {}); }, 1000); }
+  if (!window.NATIV && 'serviceWorker' in navigator) { const t = setInterval(() => { if (document.getElementById('go').disabled) return; clearInterval(t); navigator.serviceWorker.register('sw.js').catch(() => {}); }, 1000); }
 }
