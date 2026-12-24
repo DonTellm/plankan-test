@@ -12,7 +12,11 @@ function setupAudio(c) {
 function audio() {
   if (ac) { ac.resume(); return; }
   try { setupAudio(new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { ac = null; return; }
-  for (const k in VOICE) { const s = atob(VOICE[k]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); ac.decodeAudioData(a.buffer, b => { BUF[k] = b; }, () => {}); }
+  avkoda();
+}
+// Ljudfilerna kan komma efter att spelet har startat. Varje ljud packas upp en gång
+const uppackat = {}; function avkoda() { if (!ac || typeof VOICE === 'undefined') return;
+  for (const k in VOICE) { if (uppackat[k]) continue; uppackat[k] = 1; const s = atob(VOICE[k]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); ac.decodeAudioData(a.buffer, b => { BUF[k] = b; }, () => {}); }
 }
 function tone(bus, type, f, t, len, vol, f2, cut) { const o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len); a.gain.setValueAtTime(.0001, t); a.gain.linearRampToValueAtTime(vol, t + .008); a.gain.exponentialRampToValueAtTime(.0004, t + len);
   if (cut) { const q = ac.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = cut; o.connect(q); q.connect(a); } else o.connect(a); a.connect(bus); o.start(t); o.stop(t + len + .02); }

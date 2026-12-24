@@ -10,7 +10,7 @@ Inget konto och ingen installation behövs. Vänta tills knappen visar "Gå ner 
 - **iPhone:** öppna den vanliga länken i Safari, tryck på Dela och välj "Lägg till på hemskärmen".
 - **Android:** öppna den i Chrome, tryck på menyn och välj "Installera app" eller "Lägg till på startskärmen".
 
-Första starten hämtar ungefär 25 MB, så använd wifi. Telefonen kan hållas stående eller liggande. Håll fingret på skärmen för att springa, dra åt sidan för att svänga och släpp för att stanna.
+Första starten hämtar ungefär 8 MB, och musiken (13 MB) hämtas medan man spelar. Telefonen kan hållas stående eller liggande. Lägg tummen var som helst och skjut den lite uppåt för att gå, lite till för att springa. Snärta uppåt för att hoppa, även med tummen kvar. Neråt går bakåt, åt sidan svänger och släpp stannar. På startsidan går det att välja mellan tre textstilar.
 
 ## Så fungerar testläget
 

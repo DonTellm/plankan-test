@@ -26,6 +26,8 @@
   };
   // Byggdatan för stationerna tog nästan 1 GB och behövs inte när allt är byggt
   { const t = setInterval(() => { if (document.getElementById('go').disabled) return; clearInterval(t); for (const b of Batch.alla) b.m.clear(); Batch.alla.length = 0; if (mobil) setTimeout(slapp, 800); }, 300); }
-  // Filerna sparas när spelet har laddats, så att appen startar snabbt och fungerar utan nät
-  if (!window.NATIV && 'serviceWorker' in navigator) { const t = setInterval(() => { if (document.getElementById('go').disabled) return; clearInterval(t); navigator.serviceWorker.register('sw.js').catch(() => {}); }, 1000); }
+  // Ljuden hämtas så fort stationen är byggd, så att startknappen inte behöver vänta på dem
+  if (typeof VOICE === 'undefined') addEventListener('load', () => { let n = 0; for (const f of ['voices.js', 'applad.js', 'foley.js']) { const s = document.createElement('script'); s.src = f; s.async = false; s.onload = () => { if (++n) avkoda(); }; document.body.append(s); } });
+  // Filerna sparas en stund efter att spelet har laddats, så att appen startar snabbt och fungerar utan nät men inte stör starten
+  if (!window.NATIV && 'serviceWorker' in navigator) { const t = setInterval(() => { if (document.getElementById('go').disabled) return; clearInterval(t); setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 15000); }, 1000); }
 }
