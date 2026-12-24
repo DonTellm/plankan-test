@@ -61,7 +61,7 @@ const KARTA = signMat(1024, 640, g => { g.fillStyle = '#fbfaf5'; g.fillRect(0, 0
 
 // ---- Odenplan: biljetthallen vid spärrarna
 (function hall() {
-  const H = EAST.H, g = EAST.gu, C = H + 2.8, zb = 11; // innanför spärrarna, till vänster när du kommer från gatan
+  const H = EAST.H, g = EAST.gu, C = H + 3.6, zb = 11; // innanför spärrarna, till vänster när du kommer från gatan
   screen_(80.4, H, zb - .02, 'z-', 1.5, 2.1); vending(81.75, H, zb - .75, -1); vending(82.8, H, zb - .75, -1, 1); W.box('col', 83.4, 88, H + .98, H + 2.62, zb - .08, zb - .01, 0x17191c); W.sign(KARTA, 85.7, H + 1.8, zb - .1, 2.5, 1.55, 'z-'); for (const x of [83.95, 87.45]) W.sign(x > 85 ? 'broncos' : posters[2], x, H + 1.8, zb - .1, .85, 1.5, 'z-');
   bench(83.6, 87.8, H, zb - .62, -1);
   // fotoautomat
