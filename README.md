@@ -1,4 +1,4 @@
-# Plankaren, testversion 1.1.1
+# Plankaren, testversion 1.3
 
 - **Testläge för ChatGPT:** https://dontellm.github.io/plankan-test/?test
 - **Vanligt spel:** https://dontellm.github.io/plankan-test/
@@ -10,7 +10,7 @@ Inget konto och ingen installation behövs. Vänta tills knappen visar "Gå ner 
 - **iPhone:** öppna den vanliga länken i Safari, tryck på Dela och välj "Lägg till på hemskärmen".
 - **Android:** öppna den i Chrome, tryck på menyn och välj "Installera app" eller "Lägg till på startskärmen".
 
-Första starten hämtar ungefär 8 MB, och musiken (13 MB) hämtas medan man spelar. Telefonen kan hållas stående eller liggande. Lägg tummen var som helst och skjut den lite uppåt för att gå, lite till för att springa. Snärta uppåt för att hoppa, även med tummen kvar. Neråt går bakåt, åt sidan svänger och släpp stannar. På startsidan går det att välja mellan tre textstilar.
+Första starten hämtar ungefär 8 MB, och musiken (13 MB) hämtas medan man spelar. Telefonen kan hållas stående eller liggande. Längst ner finns en genomskinlig spelkonsoll: håll spaken i mitten åt det håll du vill gå. Lite ut är gång, längre ut är språng, och tummen kan ligga stilla. Neråt vänder. "Sprint" sitter till vänster och "Hoppa" till höger. Dra med en tumme någon annanstans på skärmen för att se dig omkring.
 
 ## Så fungerar testläget
 
