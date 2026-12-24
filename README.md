@@ -1,4 +1,4 @@
-# Plankaren, testversion 1.4
+# Plankaren, testversion 1.5
 
 - **Testläge för ChatGPT:** https://dontellm.github.io/plankan-test/?test
 - **Vanligt spel:** https://dontellm.github.io/plankan-test/
@@ -10,7 +10,7 @@ Inget konto och ingen installation behövs. Vänta tills knappen visar "Gå ner 
 - **iPhone:** öppna den vanliga länken i Safari, tryck på Dela och välj "Lägg till på hemskärmen".
 - **Android:** öppna den i Chrome, tryck på menyn och välj "Installera app" eller "Lägg till på startskärmen".
 
-Första starten hämtar ungefär 8 MB, och musiken (13 MB) hämtas medan man spelar. Telefonen kan hållas stående eller liggande. Längst ner finns en genomskinlig spelkonsoll: håll spaken i mitten åt det håll du vill gå. Lite ut är gång, längre ut är språng, och tummen kan ligga stilla. Neråt vänder. "Sprint" sitter till vänster och "Hoppa" till höger. Dra med en tumme någon annanstans på skärmen för att se dig omkring.
+Första starten hämtar ungefär 8 MB, och musiken (13 MB) hämtas medan man spelar. Håll telefonen upprätt i en hand. Lägg tummen långt ner på skärmen så dyker joysticken upp under den: dra åt det håll du vill gå, dra längre för att sprinta och svep upp för att hoppa. Håll kvar tummen så fortsätter gubben. Joysticken försvinner när du släpper. Dra högre upp på skärmen för att se dig omkring.
 
 ## Så fungerar testläget
 
@@ -37,6 +37,8 @@ Fångad eller framme: slutsidan visar resultatet och en knapp för att börja om
 | Gripandet | Låt vakten ta dig, tryck snabbt för att göra motstånd och se att fler vakter kommer |
 | Stationer | Odenplan, Rådmansgatan, Hötorget, T-Centralen, Gamla stan, Slussen |
 | Interaktion | Sätt dig, åk hiss, öppna bilen på Slussen med "Använd (E)" |
+| Hopp | Bara spärrarna går att hoppa över. Bänkar, väggar, räcken, automater och folk ska vara solida |
+| Händelser | Flickan i orange klänning som jagas i början på Odenplan, demonstrationer, matchtåg, stopp i tunneln, trasig rulltrappa, borttappad plånbok, slagsmål och polis. De slumpas |
 | BRONCOS | Gå fram till bandet på varje perrong och se om låttext och applåder kommer |
 
 Skriv för varje fel: station, plats (x, y, z), vad du tryckte, vad som hände och vad du väntade dig. Ta gärna en skärmbild.
