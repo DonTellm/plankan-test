@@ -28,5 +28,5 @@
   // Ljuden hämtas så fort stationen är byggd, så att startknappen inte behöver vänta på dem
   if (typeof VOICE === 'undefined') window.LJUDET = () => { let n = 0; for (const f of ['voices.js', 'applad.js', 'foley.js']) { const s = document.createElement('script'); s.src = f; s.async = false; s.onload = () => { if (++n) avkoda(); }; document.body.append(s); } };
   // Filerna sparas en stund efter att spelet har laddats, så att appen startar snabbt och fungerar utan nät men inte stör starten
-  if (!window.NATIV && 'serviceWorker' in navigator) { const t = setInterval(() => { if (document.getElementById('go').disabled) return; clearInterval(t); setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 15000); }, 1000); }
+  if (!window.NATIV && 'serviceWorker' in navigator) { const t = setInterval(() => { if (document.getElementById('go').disabled) return; clearInterval(t); setTimeout(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (window.LADTID < 15) setTimeout(() => r.active.postMessage('spara'), 45000); }).catch(() => {}), 15000); }, 1000); }
 }
