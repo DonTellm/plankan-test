@@ -59,8 +59,9 @@ vec3 placeLight(vec3 p, vec3 n, out float lvl){
   float hall=.27+.25*max(n.y,0.)+.07*abs(n.z)+.13*max(-n.y,0.)+(.07+.13*max(n.y,0.))*cos(p.x*1.5708)*cos(p.z*1.1)+.07*cos(p.x*.41+1.)*max(n.y,0.);
   float tun=.075+.05*max(n.z*sign(-p.z),0.)*smoothstep(-1.,2.5,p.y);
   vec3 tl=vec3(mod(p.x+7.,14.)-7.,p.y-2.27,zt-7.45); float td=dot(tl,tl); vec3 tn=vec3(n.x,n.y,n.z*sign(p.z)); tun=tun*.8+.75*(.3+.7*max(dot(tn,-tl)/sqrt(td+.01),0.))/(td*.55+.7);
-  bool upper=(p.y>2.95||(zt<4.62&&p.y>-.3))&&dx<120.&&(p.x>ox||ox<1300.);
+  bool upper=(p.y>2.95||(zt<4.62&&p.y>-.3))&&dx<(ox>1100.&&ox<1300.&&p.x<ox?170.:120.)&&(p.x>ox||ox<1300.);
   float outside=upper?hall:tun, k=smoothstep(74.,72.2,dx);
+  if(upper&&p.x>1040.&&p.x<1111.){ float ute=smoothstep(1066.6,1065.6,p.x), dag=max(ute*.9,max(.42*exp(-max(p.x-1066.,0.)*.16),max(.5*smoothstep(-12.9,-14.5,p.z)*smoothstep(1090.,1086.,p.x)*smoothstep(3.6,8.,p.y),.5*smoothstep(1103.,1109.,p.x)*smoothstep(11.4,12.,p.z)*smoothstep(5.,8.,p.y)))); hall+=dag*(.55+.45*max(n.y,0.)+.3*abs(n.x)); }
   float E=mix(outside,plat,k); lvl=mix(upper?.85:.1,1.,k);
   float inTrain=step(abs(zt-6.2),1.445)*step(-.05,p.y)*step(p.y,2.45);
   if(inTrain>.5){ float zl=zt-6.2; vec2 La=vec2(2.36-p.y,-zl); float da=length(La)+.02, t=max(dot(vec2(n.y,n.z*sign(p.z)),La)/da*.74+.26,0.)/(da*.7+.42)*1.02+.15+.1*max(-n.y,0.); t*=1.-.55*smoothstep(.7,1.1,abs(zl))*(1.-smoothstep(.08,.42,p.y)); E=mix(max(E*.5,t),max(E,t),.35); lvl=max(lvl,.75); }
@@ -111,7 +112,7 @@ vec3 slit(vec3 p, vec3 n){
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSk;\n' + LJUS).replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif(uSk>.5){ gl_FragColor=vec4(0.); return; }').replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   ` + (folk ? `float hudm=smoothstep(.2,.42,(diffuseColor.r-diffuseColor.b)/(diffuseColor.r+.02))*step(diffuseColor.b,diffuseColor.g*1.02+.01)*smoothstep(.02,.07,diffuseColor.r); roughnessFactor=mix(roughnessFactor,.5,hudm*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(1.06,.99,.93),hudm*.26);`
     : `{ vec2 q=vec2(vWP.x,vWP.z+vWP.y*1.6); float sl=vn(q*.9)*.6+vn(q*4.3)*.4; roughnessFactor=clamp(roughnessFactor*mix(.62,1.5,sl),.05,1.); }`)).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-  float lvl; vec3 wN=inverseTransformDirection(geometry.normal,viewMatrix); vec3 pl; bool dj=vWP.x>1040.&&vWP.x<1360.&&(vWP.y<-1.3||vWP.z>11.05||vWP.y<-.3&&abs(vWP.z)<4.35&&abs(vWP.x-1200.)>72.6); if(dj){ djupzon(vWP); pl=djupljus(vWP,wN,lvl); } else { vec3 hP=hem(vWP); pl=placeLight(hP,wN,lvl)` + (folk ? '' : '*slit(hP,wN)') + `; }
+  float lvl; vec3 wN=inverseTransformDirection(geometry.normal,viewMatrix); vec3 pl; bool dj=vWP.x>1040.&&vWP.x<1360.&&!(vWP.y>3.2&&vWP.x<1109.7||vWP.y>7.3&&vWP.x<1118.)&&(vWP.y<-1.3||vWP.z>11.05||vWP.y<-.3&&abs(vWP.z)<4.35&&abs(vWP.x-1200.)>72.6); if(dj){ djupzon(vWP); pl=djupljus(vWP,wN,lvl); } else { vec3 hP=hem(vWP); pl=placeLight(hP,wN,lvl)` + (folk ? '' : '*slit(hP,wN)') + `; }
   reflectedLight.indirectDiffuse=vec3(0.); reflectedLight.directDiffuse+=pl*material.diffuseColor; reflectedLight.indirectSpecular*=lvl; reflectedLight.indirectSpecular*=.82;
   { vec3 wV=inverseTransformDirection(geometry.viewDir,viewMatrix); wV=normalize(vec3(wV.xy,wV.z-boj(vWP.x,cameraPosition.xy).y*wV.x)); float nv=clamp(dot(wN,wV),0.,1.), ra=clamp(material.specularRoughness,.06,1.); vec3 F=material.specularColor+(vec3(1.)-material.specularColor)*pow(1.-nv,5.)*(1.-ra*.75); vec3 wR=reflect(-wV,wN); float lg; if(dj) lg=djupglans(vWP,wR,ra); else lg=lampglans(hem(vWP),wR,ra); reflectedLight.directSpecular+=F*lg*vec3(3.6,3.45,3.2)*(1.+1.1*smoothstep(.8,.97,wN.y)); }` + (folk ? `
   // hud: ljuset går en bit in och kommer ut varmare i övergången till skugga. Tyg: fina trådar på nära håll

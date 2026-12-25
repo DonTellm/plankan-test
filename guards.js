@@ -100,7 +100,7 @@ function gfree(x, y, z) {
 }
 function sight(g) { if (P.seat && P.seat.bil) return false; // fri sikt: väggar och pelare skymmer, glas gör det inte
   const n = 8; for (let i = 1; i < n; i++) { const k = i / n, x = g.x + (P.x - g.x) * k, y = g.y + 1.45 + (P.y - g.y) * k, z = g.z + (P.z - g.z) * k; for (const b of walls) if (!b.cam && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return false; } return true; }
-const inPaid = () => !!P.tr || !gates.some(q => P.y - q.H > -.5 && P.y - q.H < 5 && (P.x - q.x) * q.dir > 0 && Math.abs(P.x - q.x) < 40);
+const inPaid = () => !!P.tr || !DJUP.gatan() && !gates.some(q => P.y - q.H > -.5 && P.y - q.H < 5 && (P.x - q.x) * q.dir > 0 && P.z > q.a0 && P.z <= q.a1 && Math.abs(P.x - q.x) < 60);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Går runt pelare, bänkar och automater. Är det fritt rakt fram används det, annars söks den kortaste vägen i ett litet rutnät runt figuren
