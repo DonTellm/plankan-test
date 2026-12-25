@@ -12,12 +12,12 @@ const TRANG = (() => {
     for (const q of L) visa(q, q.m.pub || q.tro < FULL[q.i]); HET.clear(); for (const i of [1, 2, 3, 4]) if (Math.random() < .5) HET.add(i); if (!HET.size) HET.add(1 + (Math.random() * 4 | 0)); for (const e of EXTRA) bort(e); forra = 'gone'; hets = 0; }
   const antal = i => Math.round(NFOLK * (.12 + .88 * FULL[Math.max(0, Math.min(5, i))]));
   // ---- Kollegorna: när vakten kommer kan det komma en eller två till
-  const EXTRA = [0, 1].map(k => { addGuard({ boss: 1, extra: k + 1, sp: 6.05 - k * .2, see0: 12.5, far: 11, hold: 4, path: [[0, 0]], x: 0, z: 0, y: -500, ox: 0 }); const g = guards[guards.length - 1]; g.G.scale.setScalar(1.09 + k * .02); g.mode = 'gone'; g.G.visible = false; return g; });
+  const EXTRA = (matchMedia('(pointer:coarse)').matches ? [0, 1, 2] : [0, 1, 2, 3, 4]).map(k => { addGuard({ boss: 1, extra: k + 1, sp: 6.05 - k * .2, see0: 12.5, far: 11, hold: 4, path: [[0, 0]], x: 0, z: 0, y: -500, ox: 0 }); const g = guards[guards.length - 1]; g.G.scale.setScalar(1.07 + k * 23 % 7 / 90); g.mode = 'gone'; g.G.visible = false; return g; });
   const bort = e => { e.mode = 'gone'; e.tr = null; e.y = -500; e.see = 0; e.G.visible = false; }; let forra = 'gone', hets = 0;
   function steg(dt) {
-    const nu = boss.mode; if (forra === 'gone' && nu !== 'gone') { const n = Math.random() < (HET.has(at_(P.x)) ? .75 : .35) ? Math.random() < .45 ? 2 : 1 : 0; for (let k = 0; k < n; k++) { const e = EXTRA[k], b = boss, sd = b.tr ? Math.sign(b.lx - P.lx) || 1 : Math.sign(b.x - P.x) || 1; Object.assign(e, e.start, { x: b.x, y: b.y, z: b.z, ox: b.ox, tr: b.tr, lx: b.lx, lz: 0, path: b.path, i: b.i, mode: b.mode, lost: b.lost, see: 0, wait: 0, out: false, off: 0, react: -.25 * (k + 1), face: b.face, want: b.want, side: 0, dn: 1, st: 0, stun: b.stun });
-        if (b.tr) e.lx = Math.max(-INNE, Math.min(INNE, b.lx + sd * 1.3 * (k + 1))); else for (const [u, z] of [[1.3 * (k + 1), k ? -.8 : .8], [1.3 * (k + 1), 0], [-1.3 * (k + 1), .8], [0, k ? -1 : 1]]) if (gfree(b.x + sd * u, b.y, b.z + z)) { e.x = b.x + sd * u; e.z = b.z + z; break; } }
-      if (n && nu === 'chase') say(n > 1 ? 'Tre vakter kommer efter dig. Sprinta!' : 'Två vakter kommer efter dig. Sprinta!', 3); }
+    const nu = boss.mode; if (forra === 'gone' && nu !== 'gone') { const n = Math.min(EXTRA.length, Math.max(JAKT.antal() - 1, Math.random() < (HET.has(at_(P.x)) ? .75 : .35) ? Math.random() < .45 ? 2 : 1 : 0)); for (let k = 0; k < n; k++) { const e = EXTRA[k], b = boss, sd = b.tr ? Math.sign(b.lx - P.lx) || 1 : Math.sign(b.x - P.x) || 1; Object.assign(e, e.start, { x: b.x, y: b.y, z: b.z, ox: b.ox, tr: b.tr, lx: b.lx, lz: 0, path: b.path, i: b.i, mode: b.mode, lost: b.lost, see: 0, wait: 0, out: false, off: 0, react: -.25 * (k + 1), face: b.face, want: b.want, side: 0, dn: 1, st: 0, stun: b.stun });
+        if (b.tr) e.lx = Math.max(-INNE, Math.min(INNE, b.lx + sd * 1.3 * (k + 1))); else for (const [u, z] of [[1.3 * (k + 1), k ? -.8 : .8], [1.3 * (k + 1), 0], [-1.3 * (k + 1), .8], [0, k ? -1 : 1]]) if (gfree(b.x + sd * u, b.y, b.z + z)) { e.x = b.x + sd * u; e.z = b.z + z; break; } if (!b.tr && k !== 1) JAKT.plats(e); }
+      if (n && nu === 'chase') say(n > 2 ? 'Vakter från alla håll. Hitta luckan!' : n > 1 ? 'Tre vakter kommer efter dig. Sprinta!' : 'Två vakter kommer efter dig. Sprinta!', 3); }
     if (nu === 'gone') { for (const e of EXTRA) if (e.mode !== 'gone') bort(e); } else for (const e of EXTRA) if (e.mode !== 'gone') { if (nu === 'back' && boss.out && e.mode !== 'back' && e.mode !== 'chase') Object.assign(e, { mode: 'back', out: true, path: boss.path, i: 0, hy: boss.hy }); if (e.y < -100) bort(e); }
     forra = nu;
     // på vissa stationer håller kontrollanterna extra koll: springer du förbi dem på perrongen börjar de jaga och ropar på vakt
@@ -43,7 +43,7 @@ const KOLL = (() => {
     for (const g of TAG) g.mode = 'gone'; nasta = Math.random() < .7 ? slump(2, 24) : 1e9; stopp = null; borta = 0; sett = false; tid = 0; }
   const ombord = () => TAG.concat(PERR, HALL).filter(g => g.mode !== 'gone' && g.tr === P.tr);
   function paTaget() { // kommer gående från andra änden av tåget
-    const L = TAG.filter(g => g.mode === 'gone').sort(() => Math.random() - .5), n = Math.random() < .3 ? 1 : Math.random() < .8 ? 2 : 3, plats = [-1, 1].filter(s => INNE - s * P.lx > 30), s = plats[Math.random() * plats.length | 0] || (P.lx > 0 ? -1 : 1), a = P.lx + s * slump(28, Math.max(29, INNE - s * P.lx - 1)), sp = slump(.95, 1.75);
+    const L = TAG.filter(g => g.mode === 'gone').sort(() => Math.random() - .5), n = Math.random() < .16 ? 6 : Math.random() < .35 ? 1 : Math.random() < .8 ? 2 : 3, plats = [-1, 1].filter(s => INNE - s * P.lx > 30), s = plats[Math.random() * plats.length | 0] || (P.lx > 0 ? -1 : 1), a = P.lx + s * slump(28, Math.max(29, INNE - s * P.lx - 1)), sp = slump(.95, 1.75);
     L.slice(0, n).forEach((g, k) => Object.assign(g, g.start, { tr: P.tr, st: k * 1.3, lx: Math.max(-INNE, Math.min(INNE, a + s * k * 1.3)), lz: 0, off: 0, dn: Math.random() < .8 ? -s : s, mode: 'patrol', see: 0, lost: 0, fed: false, asked: false, near: false, runT: 0, cool: 0, stun: 0, tip: 0, scan: 0, chk: -1, sett: null, gang: sp, want: undefined, ptr: null, late: false })); CK.tag = false; }
   function steg(dt) {
     if (!P.tr) { stopp = null; if (nasta < 1e8) nasta = Math.max(nasta, slump(3, 9)); return; } if (P.far < 1 && P.tr.stop) return;
@@ -97,7 +97,7 @@ const BROTT = (() => {
     if (state === 'brott' && t > b.slut) { finish(false, g, b.fed); const e = $('again'); e.disabled = true; setTimeout(() => { e.disabled = false; if (state === 'end') e.focus(); }, 800); } // så att den som sprattlar inte råkar starta om
   }
   function vy() { // läggs på efter att kameran och gubben är ställda
-    if (!b) { if (hero.rotation.x || hero.rotation.z) { hero.rotation.x = hero.rotation.z = 0; } HSK.visible = true; if (sk) sk.visible = false; return; }
+    if (!b) { if (P.glid) return; if (hero.rotation.x || hero.rotation.z) { hero.rotation.x = hero.rotation.z = 0; } HSK.visible = true; if (sk) sk.visible = false; return; }
     if (!sk) { sk = shadow(1); scene.add(sk); } const t = b.t, k = mj(.42, 1, t) ** 1.4, kamp = t < 1 ? 0 : Math.sin(t * 11) * .07 * Math.max(0, 1 - (t - 1) / 2.6), y = Math.max(-1, Math.min(1, k)), kr = b.kraft * (1 - .65 * b.hall) * mj(.8, 1.1, t), bang = Math.sin(t * 15) * .2 * kr;
     hero.rotation.order = 'YXZ'; hero.rotation.y = P.tr ? b.a : hero.rotation.y + wrap(b.a - hero.rotation.y) * .5; hero.rotation.x = -(Math.PI / 2 - .03 - b.lut) * y; hero.rotation.z = kamp + bang; const kf = mj(.4, 1, t); hero.position.set(P.x - b.ux * LANG * kf, b.y0 + .13 * y + .07 * kr * Math.abs(Math.sin(t * 9)), P.z - b.uz * LANG * kf); hero.visible = cd > .6; HSK.visible = k < .25;
     sk.visible = k > .25; sk.position.set(P.x, P.y + .025, P.z); sk.rotation.set(-Math.PI / 2, 0, b.a); sk.scale.set(.55, 1.05, 1); }
@@ -111,4 +111,36 @@ const BROTT = (() => {
     return med(h, { [T_[0]]: X(1.5 * n), [C[0]]: X(-1.5 * n), [T_[1]]: X(-.05 * n), [C[1]]: X(-1.6 * n), [F[1]]: X(-.5 * n), 2: X(-.25 * n), 3: X(-.3 * n + ryck), [H.HEAD]: X(-.2 * n) }, () => p0.call(H, h, ph, hj ? n < .1 ? sp : 0 : t < .35 ? sp : 0, false, dt, 1, yaw)); };
   const rg = resetGuards; resetGuards = function () { if (b) { first = b.forst; b = null; $('hud').classList.remove('brott'); } rg(); };
   return { start, steg, vy, motstand, get pa() { return b; } };
+})();
+
+// ---- Jakten, som när någon springer in på en fotbollsplan: vakterna kommer från olika håll, går mot dit du är på väg, kastar sig och missar.
+// Det finns alltid en lucka. Ju mer folk du springer omkull, desto fler vakter kommer. Inget av det syns i någon mätare.
+const JAKT = (() => {
+  let het = 0, ring = 0, lucka = 0, luckT = 0, nasta = 0, sagt = 0, fler = 0; const S = (a, b) => a + Math.random() * (b - a), EX = TRANG.EXTRA;
+  const antal = () => het < 1.6 ? 1 : het < 2.4 ? 2 : het < 3.3 ? 3 : het < 4.3 ? 4 : 6;
+  function stot(v, kontr) { if (state !== 'play' || P.tr && P.tr.djup) return; const f = het; het = Math.min(6, het + v); if (kontr) return; if (boss.mode === 'gone' && !ring && het >= .85) { ring = S(2.5, 5); if (sagt < 1) { sagt = 25; say('Folk ringer efter vakter!', 2.2); } } }
+  // Var en vakt kommer ifrån: nerför någon av trapporna, eller bakom ryggen på dig där du inte ser
+  function plats(e) { const ox = ST[at_(P.x)], L = [], up = Math.abs(P.y) > 1; for (const s of sites) if (s.ox === ox) { const x = up ? s.X(E0 - 1.5) : s.X(s.hs + 2.5); if (Math.abs(x - P.x) < 75 && Math.abs(x - P.x) > 9 && (!up || (P.x - ox) * s.dir > 0)) L.push([x, up ? 0 : s.H, S(-.6, .6)]); }
+    if (!up) for (let n = 0; n < 14 && L.length < 4; n++) { const x = P.x + (Math.sin(P.yaw) > 0 ? 1 : -1) * S(13, 24), z = S(-3.2, 3.2); if (Math.abs(x - ox) < E0 - 2 && gfree(x, 0, z)) L.push([x, 0, z]); }
+    if (!L.length) return false; const p = L[Math.random() * L.length | 0]; Object.assign(e, { x: p[0], y: p[1], z: p[2], ox, lost: -16, i: 0, path: round(ox, 0) }); return true; }
+  function kalla() { const e = EX.find(e => e.mode === 'gone'); if (!e || P.tr) return; Object.assign(e, e.start, { mode: 'chase', tr: null, see: 0, wait: 0, out: false, off: 0, lz: 0, react: 0, face: boss.face, want: undefined, side: 0, vila: 0, dyk: 0 }); if (!plats(e)) { e.mode = 'gone'; return; } say('Fler vakter!', 1.6); }
+  function steg(dt) {
+    sagt -= dt; const L = [boss, ...EX].filter(g => g.mode === 'chase' && !g.tr), jagad = boss.mode === 'chase'; het = Math.max(0, het - dt * (jagad ? .02 : .055)); if (ring && (ring -= dt) <= 0) { ring = 0; if (boss.mode === 'gone' && !(P.tr && P.tr.djup)) { bossNow(); say('Vakten är här! Sprinta!', 2.4); } }
+    if (jagad && !P.tr && (fler -= dt) < 0) { fler = S(2.5, 5); if (1 + EX.filter(e => e.mode !== 'gone').length < antal()) kalla(); }
+    const V = L.filter(g => Math.abs(g.y - P.y) < .8), D = g => Math.hypot(g.x - P.x, g.z - P.z); for (const g of L) { g.jm = null; if (!(g.dyk > 0) && g.L.scen) g.L.scen = null; } if (P.tr || !V.length) return; V.sort((a, b) => D(a) - D(b));
+    // luckan: åt det håll där det är längst fritt, helst framåt. Den flyttar sig då och då
+    if ((luckT -= dt) < 0) { luckT = S(2.5, 4.5); let b = -9; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, x = -Math.sin(a), z = -Math.cos(a); let n = 0; while (n < 7 && gfree(P.x + x * (n + 1), P.y, P.z + z * (n + 1))) n++; const v = n + 2.5 * Math.cos(a - P.face) + S(0, 2); if (v > b) { b = v; lucka = a; } } }
+    const vx = P.vx || 0, vz = P.vz || 0, sp = Math.hypot(vx, vz); V.forEach((g, n) => { const d = D(g); g.dykV = (g.dykV || 0) - dt; g.halk = (g.halk || 0) - dt;
+      if (n < 2) { const T = Math.min(.7, d * .09), x = P.x + vx * T * (n ? 1.5 : .8), z = P.z + vz * T * (n ? 1.5 : .8); g.jm = gfree(x, P.y, z) ? [x, z, n ? 1.03 : 1] : null; }
+      else { let a = lucka + Math.PI + (n % 2 ? 1 : -1) * (.75 + .45 * (n >> 1)); const r = 3.4 + n * .5, x = P.x - Math.sin(a) * r + vx * .4, z = P.z - Math.cos(a) * r + vz * .4; g.jm = d > 7 ? null : gfree(x, P.y, z) ? [x, z, .97] : null; if (!g.jm && d < 3) g.jm = [g.x, g.z, .1]; }
+      // finten: vänder du tvärt precis framför en vakt halkar den till
+      if (d < 3.4 && sp > 4.5 && g.halk < 0 && !(g.vila > 0) && Math.abs(wrap(Math.atan2(-vx, -vz) - g.face)) > 1.9) { g.halk = 3.2; g.vila = .55; }
+      // kastar sig när du är nära och på väg bort. Missar den blir den liggande en stund
+      if (!(g.dyk > 0) && d < 2.3 && d > 1 && sp > 4.5 && g.dykV < 0 && !(g.vila > 0) && n < 2 && !V.some(q => q.dyk > 0)) { const T = .34 + d * .06, X = P.x + vx * T - g.x, Z = P.z + vz * T - g.z, l = Math.hypot(X, Z) || 1; g.dyk = .7; g.sats = .3; g.dykV = S(4.5, 8); g.dx = X / l; g.dz = Z / l; } });
+    // de står inte i varandra
+    for (let a = 0; a < V.length; a++) for (let b = a + 1; b < V.length; b++) { const g = V[a], q = V[b], x = q.x - g.x, z = q.z - g.z, l = Math.hypot(x, z) || .01; if (l < .75) { const m = Math.min(.75 - l, dt * 2.5), X = q.x + x / l * m, Z = q.z + (z / l || .1) * m; if (gfree(X, q.y, Z)) { q.x = X; q.z = Z; } } } }
+  function dyk(g, dt) { if (g.sats > 0) { g.sats -= dt; g.dyk -= dt; const m = 4 * dt; g.want = Math.atan2(-g.dx, -g.dz); g.L.scen = { knuff: 1, t: .35, f: 0 }; if (gfree(g.x + g.dx * m, g.y, g.z + g.dz * m)) { g.x += g.dx * m; g.z += g.dz * m; } return; } const m = 8.6 * dt, X = g.x + g.dx * m, Z = g.z + g.dz * m; g.want = g.face = Math.atan2(-g.dx, -g.dz); g.walk += dt * 14; let fri = true; if (gfree(X, g.y, Z)) { g.x = X; g.z = Z; } else fri = false; g.dyk -= dt;
+    if ((g.dyk <= 0 || !fri) && Math.hypot(g.x - P.x, g.z - P.z) > .66) { g.dyk = 0; g.L.scen = null; Object.assign(g, { mode: 'down', hard: true, fram_: true, down: 2.1, fell: 2.1, px: g.dx * 1.5, pz: g.dz * 1.5, near: false }); if (ac && !P.tr) tone(fBus, 'triangle', 70, ac.currentTime, .16, .4); } }
+  const rg = resetGuards; resetGuards = function () { rg(); het = ring = 0; fler = 3; for (const g of [boss, ...EX]) { g.dyk = g.vila = 0; g.jm = null; } }; const sg = stepGuards; stepGuards = function (dt) { steg(dt); sg(dt); };
+  return { stot, antal, plats, dyk, kalla, get het() { return het; }, set het(v) { het = v; } };
 })();
