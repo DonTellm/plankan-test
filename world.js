@@ -142,7 +142,7 @@ const PF = 'Familjen Grotesk,Arial', posters = (() => { const W0 = 512, H0 = 717
     P('#20242a', (g, t) => { t('»en väldigt', 28, 180, 84, '#fff'); t('kortsiktig', 28, 264, 84, '#fff'); t('reform«', 28, 348, 84, '#fff'); t('Annika Winsth, chefekonom på Nordea,', 30, 420, 27, '#b8c0c8', 500); t('om halva priset. TV4, 26 maj 2026', 30, 456, 27, '#b8c0c8', 500); t('Kort kort, helt enkelt.', 30, 640, 44, '#f7c81e'); }) ]; })();
 
 // BRONCOS: skivans riktiga omslag, oförändrat, på en helt svart affisch. Hänger på vissa platser mellan de andra
-const OMSL = new Image(), OMSL_ = []; OMSL.onload = () => OMSL_.forEach(f => f()); OMSL.src = 'b_omslag.jpg';
+const OMSL = new Image(), OMSL_ = []; OMSL.onload = () => OMSL_.forEach(f => f()); OMSL.src = GFX.TEL ? 's_omslag.webp' : 'b_omslag.jpg';
 M.broncos = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 1434; const g = c.getContext('2d'), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; const rita = () => { g.fillStyle = '#060607'; g.fillRect(0, 0, 1024, 1434); if (OMSL.complete && OMSL.naturalWidth) g.drawImage(OMSL, 42, 247, 940, 940); t.needsUpdate = true; }; rita(); OMSL_.push(rita); return GFX.mat({ map: t, roughness: .38 }); })(); TS.broncos = 1;
 let affN = 0, affR = 0; const aff = i => ++affN % 5 === 2 ? 'broncos' : posters[affR++ % posters.length];
 const wall = (x0, x1, y0, y1, z0, z1, cam) => walls.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1), cam });
