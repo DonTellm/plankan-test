@@ -1,7 +1,7 @@
 // Biljettkontrollanter. Uniformen följer pressbilder: mörkblå jacka med huva, vitt SL-märke och BILJETTKONTROLL
 // på ryggen, reflexband, mörka arbetsbyxor med benfickor och handläsare.
 const SEE = 9, HALFV = .6, guards = [];
-const shadow = r => { const t = GFX.wrap(GFX.cv(64, 64, g => { const k = g.createRadialGradient(32, 32, 2, 32, 32, 32); k.addColorStop(0, 'rgba(0,0,0,.94)'); k.addColorStop(.3, 'rgba(0,0,0,.74)'); k.addColorStop(.62, 'rgba(0,0,0,.3)'); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); })); const m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .02; return m; };
+const shadow = r => { const t = GFX.wrap(GFX.cv(64, 64, g => { const k = g.createRadialGradient(32, 32, 2, 32, 32, 32); k.addColorStop(0, 'rgba(0,0,0,.66)'); k.addColorStop(.22, 'rgba(0,0,0,.5)'); k.addColorStop(.5, 'rgba(0,0,0,.17)'); k.addColorStop(.75, 'rgba(0,0,0,.05)'); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); })); const m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .02; return m; };
 const BLK = new T.BoxGeometry(.05, .085, .008), BLM = new T.MeshBasicMaterial({ color: new T.Color(.4, 4.2, 1.2) }); // grön lampa på läsaren
 // Handläsaren som kontrollanterna håller i höger handen
 const LASARE = (() => { const b = new Batch(); b.soft('col', -.036, .036, -.1, .09, -.018, .012, .01, 0x15181b); b.box('glow', -.028, .028, -.02, .075, .0121, .0135, 0x6fb4c6); b.box('col', -.026, .026, -.085, -.03, .0121, .014, 0x3a4046); return b; })();

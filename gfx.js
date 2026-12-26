@@ -19,10 +19,21 @@ vec2 boj(float x,vec2 c){ vec2 s; vec4 r; float cx=c.x,k=1.; if(cx<800.){ s=vec2
     S.project_vertex = S.project_vertex.replace(a, 'float bojX=(modelMatrix*mvPosition).x; ' + a + ' if(projectionMatrix[1][1]>.5) mvPosition.xyz+=viewMatrix[2].xyz*boj(bojX,-vec2(dot(viewMatrix[0].xyz,viewMatrix[3].xyz),dot(viewMatrix[1].xyz,viewMatrix[3].xyz))).x;'); }
   // Det som hamnar utanför bild sorteras bort efter var det ritas, inte var det räknas
   let bojC = null; { const F = THREE.Frustum.prototype, f0 = F.intersectsSphere, q = new THREE.Sphere(); F.intersectsSphere = function (s) { if (bojC === null) return f0.call(this, s); const x = s.center.x, r = s.radius, bx = bojC.x, by = bojC.y, m = boj(x, bx, by); if (r > 1e4) return true; q.center.copy(s.center); q.center.z += m; q.radius = r + Math.max(Math.abs(boj(x + r, bx, by) - m), Math.abs(boj(x - r, bx, by) - m)); return f0.call(this, q); }; }
-  const T = THREE, mats = [], SK = { value: 0 }; // SK: 1 medan skuggkartorna ritas, då hoppas all ljusräkning över
+  const T = THREE, mats = [], SK = { value: 0 }, PR = { value: 1 }; // SK: 1 medan skuggkartorna ritas, då hoppas all ljusräkning över
   // Ljuset räknas ut per bildpunkt från var lamporna faktiskt sitter
   const LIGHT = `
-varying vec3 vWP;
+varying vec3 vWP; uniform float uPr;
+// Varje station har sitt eget ljus: färgton, hur mycket lamporna syns mot mörkret mellan dem, styrka och hur blankt golvet är
+float PF=0.; vec3 pT=vec3(1.); vec4 pK=vec4(1.,1.,1.,0.);
+void profil(float x, bool dj, vec4 z){
+  if(dj){ float w=z.x+z.z+z.w+.001; pT=(z.x*vec3(1.03,.98,.92)+z.z*vec3(.93,.98,1.07)+z.w*vec3(.965,1.,1.03))/w; pK=vec4(z.x*vec3(1.4,1.,.4)+z.z*vec3(1.35,1.18,.28)+z.w*vec3(1.35,.82,.25),0.)/w; }
+  else if(x<210.){ pT=vec3(1.01,.99,.95); pK=vec4(1.4,.93,.6,0.); }
+  else if(x<610.){ pT=vec3(1.07,.975,.85); pK=vec4(1.35,1.02,.55,0.); }
+  else if(x<1000.){ pT=vec3(.94,1.005,1.04); pK=vec4(1.3,.96,.75,0.); }
+  else if(x<1450.){ pT=vec3(1.025,.985,.94); pK=vec4(1.35,1.12,.45,0.); }
+  else if(x<2020.){ pT=vec3(.9,1.,1.12); pK=vec4(1.35,1.25,.5,1.); }
+  else { pT=vec3(1.02,.985,.95); pK=vec4(1.35,1.04,.5,0.); } }
+vec3 stamning(vec3 c){ float L=max(dot(c,vec3(.3,.59,.11)),.001), m=.5, q=m*pow(L/m,pK.x)*pK.y; q=max(q,L*.42); float tk=.8+.7*pK.w; q=q>tk?tk+(q-tk)/(1.+(q-tk)*1.1):q; vec3 t=mix(pT,vec3(1.1,1.,.86),pK.w*smoothstep(.75,1.5,L)); return mix(c,c/L*q*t,PF*uPr); }
 // nivåerna under T-Centralen, utan grenar: golvhöjd, lamphöjd, lampavstånd, ljusstyrka och andelen röd, gång, blå, pendel
 vec4 dZ, dN; vec3 dL; float dC; // dL: läget tvärs över rummet och hur rummet är vridet, dC: andelen trappschakt och smala gångar
 float inom(float a, float v, float b){ return step(a,v)*step(v,b); }
@@ -41,7 +52,7 @@ vec3 djupljus(vec3 p, vec3 n0, out float lvl){
   float e=max(dot(n.zy,A)/da*.84+.16,0.)/(da+.35)+max(dot(n.zy,B)/db*.84+.16,0.)/(db+.35), E=e*dot(dN,vec4(2.2,1.45,1.75,2.35))+dot(dN,vec4(.09,.13,.1,.24))+.05*n.y;
   E*=mix(.25,1.,smoothstep(-1.25,.02,y)); vec3 tl=vec3(mod(p.x+7.,14.)-7.,y-2.27,zt-7.45); E=mix(.05+.5/(dot(tl,tl)*.55+.9),E,k);
   float zl=zt-6.2, da2=length(vec2(2.36-y,zl))+.02, t=max((n.y*(2.36-y)-n.z*sign(lz)*zl)/da2*.74+.26,0.)/(da2*.7+.42)*1.02+.15+.1*max(-n.y,0.), vagn=(1.-dN.w)*(1.-dN.y)*(1.-dC)*step(abs(zl),1.445)*step(-.05,y)*step(y,2.45);
-  E=mix(E,mix(max(E*.5,t),max(E,t),.35),vagn); lvl=mix(max(mix(.12,.95,k),.75*vagn),.8,dC);
+  E=mix(E,mix(max(E*.5,t),max(E,t),.35),vagn); lvl=mix(max(mix(.12,.95,k),.75*vagn),.8,dC); PF=(1.-vagn)*(1.-dC)*(1.-dN.y)*k;
   vec3 ton=mix(vec3(1.,.95,.86),vec3(.98,.99,1.),dN.w), rum=(E*ton+k*ton*mix(.17,.3,dN.w)*max(-n.y,0.)*smoothstep(-.4,.2,y))*(1.-(1.-abs(n.y))*.3*exp(-max(y,0.)*2.6)*step(-.05,y));
   float puls=.5+.5*cos(p.z*1.7453)*step(9.2,p.z), smal=.4+.26*max(n.y,0.)+.06*abs(n0.x)+.13*max(-n.y,0.)+.07*puls;
   return mix(rum,smal*vec3(1.,.965,.9),dC); }
@@ -76,8 +87,9 @@ vec3 placeLight(vec3 p, vec3 n, out float lvl){
     float roof=p.y<4.09?(1.-.5*(1.-smoothstep(9.,14.,abs(p.z-8.15)))*(1.-smoothstep(70.,80.,dx))):1.;
     vec3 day=(vec3(.5,.49,.47)*(.75+.3*n.y)+vec3(.05,.045,.04)*max(-n.y,0.))*(p.y<4.09?mix(.42,1.,smoothstep(.5,1.,roof)):1.)*roof*1.15+vec3(1.5,1.28,.98)*max(dot(n,s),0.)*sh; if(p.y<-1.&&zt>4.2&&zt<8.2) day*=.6;
     { float zb=p.z>8.?abs(p.z-15.9):zt; vec2 L=vec2(3.1-zb,3.7-p.y); float d=length(L); day+=vec3(.93,.97,1.)*k*(max(dot(vec2(n.y,-n.z*sign(p.z>8.?p.z-15.9:p.z)),vec2(L.y,-L.x))/d,0.)*.9+.12)/(d+.5)*step(p.y,4.35); } if(inTrain>.5) day=max(day*.7,vec3(.6)); c=mix(c,day,o); lvl=mix(lvl,.45+.55*sh*roof,o); }
+  PF=max(k,o)*(1.-inTrain);
   // kupén i bilen på Slussen: svagt ljus från instrumenten, lampan i taket och listerna i dörrarna
-  if(abs(p.x-2301.35)<1.55&&zt<.845&&p.y>.21&&p.y<1.535){ vec3 a=vec3(2302.42,.92,0.)-p, b=vec3(2301.1,1.5,0.)-p; float da=dot(a,a), db=dot(b,b); c=vec3(1.,.42,.16)*(.25+.75*max(dot(n,a)/sqrt(da+.01),0.))*.55/(da+.3)+vec3(1.,.86,.7)*(.35+.65*max(dot(n,b)/sqrt(db+.01),0.))*.5/(db+.25)+vec3(.42,.2,.95)*(.12+.3*smoothstep(.45,.82,zt))+.06; lvl=.35; }
+  if(abs(p.x-2301.35)<1.55&&zt<.845&&p.y>.21&&p.y<1.535){ vec3 a=vec3(2302.42,.92,0.)-p, b=vec3(2301.1,1.5,0.)-p; float da=dot(a,a), db=dot(b,b); c=vec3(1.,.42,.16)*(.25+.75*max(dot(n,a)/sqrt(da+.01),0.))*.55/(da+.3)+vec3(1.,.86,.7)*(.35+.65*max(dot(n,b)/sqrt(db+.01),0.))*.5/(db+.25)+vec3(.42,.2,.95)*(.12+.3*smoothstep(.45,.82,zt))+.06; lvl=.35; PF=0.; }
   return c; }
 // Lampornas spegling i blanka ytor, räknad från var lysrören sitter. Grövre yta ger bredare och svagare strimma
 float lampglans(vec3 p, vec3 rr, float ra){
@@ -109,13 +121,13 @@ vec3 slit(vec3 p, vec3 n){
     S.tonemapping_pars_fragment = S.tonemapping_pars_fragment.replace(a, 'vec3 CustomToneMapping( vec3 x ){ x*=.93; vec3 c=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); c=mix(c,c*c*(3.-2.*c),.2); float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g),c,1.16); c*=mix(vec3(.955,.99,1.05),vec3(1.025,1.,.965),smoothstep(.02,.6,g)); return clamp(c,0.,1.); }');
     S.tonemapping_fragment = S.fog_fragment + '\n' + S.tonemapping_fragment; S.fog_fragment = ''; }
   function mat(o) { o = Object.assign({}, o); const ns = o.ns || 1, folk = o.folk; delete o.ns; delete o.folk; const m = new T.MeshStandardMaterial(Object.assign({ roughness: .7, metalness: 0, side: T.DoubleSide }, o)); if (m.normalMap) m.normalScale.set(ns, ns);
-    m.onBeforeCompile = s => { s.uniforms.uSk = SK; if (BRUS) s.uniforms.uBr = BRUS; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+    m.onBeforeCompile = s => { s.uniforms.uSk = SK; s.uniforms.uPr = PR; if (BRUS) s.uniforms.uBr = BRUS; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSk;\n' + LJUS).replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif(uSk>.5){ gl_FragColor=vec4(0.); return; }').replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   ` + (folk ? `float hudm=smoothstep(.2,.42,(diffuseColor.r-diffuseColor.b)/(diffuseColor.r+.02))*step(diffuseColor.b,diffuseColor.g*1.02+.01)*smoothstep(.02,.07,diffuseColor.r); roughnessFactor=mix(roughnessFactor,.5,hudm*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(1.06,.99,.93),hudm*.26);`
     : `{ vec2 q=vec2(vWP.x,vWP.z+vWP.y*1.6); float sl=vn(q*.9)*.6+vn(q*4.3)*.4; roughnessFactor=clamp(roughnessFactor*mix(.62,1.5,sl),.05,1.); }`)).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-  float lvl; vec3 wN=inverseTransformDirection(geometry.normal,viewMatrix); vec3 pl; bool dj=vWP.x>1040.&&vWP.x<1360.&&!(vWP.y>3.2&&vWP.x<1109.7||vWP.y>7.3&&vWP.x<1118.||vWP.y>3.2&&vWP.x>1294.)&&(vWP.y<-1.3||vWP.z>11.05||vWP.y<-.3&&abs(vWP.z)<4.35&&abs(vWP.x-1200.)>72.6); if(dj){ djupzon(vWP); pl=djupljus(vWP,wN,lvl); } else { vec3 hP=hem(vWP); pl=placeLight(hP,wN,lvl)` + (folk ? '' : '*slit(hP,wN)') + `; }
-  reflectedLight.indirectDiffuse=vec3(0.); reflectedLight.directDiffuse+=pl*material.diffuseColor; reflectedLight.indirectSpecular*=lvl; reflectedLight.indirectSpecular*=.82;
-  { vec3 wV=inverseTransformDirection(geometry.viewDir,viewMatrix); wV=normalize(vec3(wV.xy,wV.z-boj(vWP.x,cameraPosition.xy).y*wV.x)); float nv=clamp(dot(wN,wV),0.,1.), ra=clamp(material.specularRoughness,.06,1.); vec3 F=material.specularColor+(vec3(1.)-material.specularColor)*pow(1.-nv,5.)*(1.-ra*.75); vec3 wR=reflect(-wV,wN); float lg; if(dj) lg=djupglans(vWP,wR,ra); else lg=lampglans(hem(vWP),wR,ra); reflectedLight.directSpecular+=F*lg*vec3(3.6,3.45,3.2)*(1.+1.1*smoothstep(.8,.97,wN.y)); }` + (folk ? `
+  float lvl; vec3 wN=inverseTransformDirection(geometry.normal,viewMatrix); vec3 pl; bool dj=vWP.x>1040.&&vWP.x<1360.&&!(vWP.y>3.2&&vWP.x<1109.7||vWP.y>7.3&&vWP.x<1118.||vWP.y>3.2&&vWP.x>1294.)&&(vWP.y<-1.3||vWP.z>11.05||vWP.y<-.3&&abs(vWP.z)<4.35&&abs(vWP.x-1200.)>72.6); if(dj){ djupzon(vWP); pl=djupljus(vWP,wN,lvl); } else { vec3 hP=hem(vWP); pl=placeLight(hP,wN,lvl)` + (folk ? '' : '*slit(hP,wN)') + `; } profil(vWP.x,dj,dN); if(dj) pl*=1.+PF*uPr*dN.z*step(abs(wN.y),.6)*clamp(wN.y*1.1,-.35,.4); pl=stamning(pl);
+  reflectedLight.indirectDiffuse=vec3(0.); reflectedLight.directDiffuse+=pl*material.diffuseColor; reflectedLight.indirectSpecular*=lvl; reflectedLight.indirectSpecular*=.82; float gl=mix(1.,pK.z,PF*uPr*smoothstep(.5,.9,wN.y)); reflectedLight.indirectSpecular*=gl;
+  { vec3 wV=inverseTransformDirection(geometry.viewDir,viewMatrix); wV=normalize(vec3(wV.xy,wV.z-boj(vWP.x,cameraPosition.xy).y*wV.x)); float nv=clamp(dot(wN,wV),0.,1.), ra=clamp(material.specularRoughness,.06,1.); vec3 F=material.specularColor+(vec3(1.)-material.specularColor)*pow(1.-nv,5.)*(1.-ra*.75); vec3 wR=reflect(-wV,wN); float lg; if(dj) lg=djupglans(vWP,wR,ra); else lg=lampglans(hem(vWP),wR,ra); reflectedLight.directSpecular+=F*lg*vec3(3.6,3.45,3.2)*(1.+1.1*smoothstep(.8,.97,wN.y))*gl; }` + (folk ? `
   // hud: ljuset går en bit in och kommer ut varmare i övergången till skugga. Tyg: fina trådar på nära håll
   { float sk=clamp(1.-dot(pl,vec3(.33))*1.1,0.,1.); reflectedLight.directDiffuse+=hudm*material.diffuseColor*vec3(.085,.036,.02)*(.35+sk)*lvl; 
 #ifdef USE_UV
@@ -217,5 +229,5 @@ vec3 slit(vec3 p, vec3 n){
       else { run(mC, null); pe[8] = j8; pe[9] = j9; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); } api.calls = c; api.tris = tr; }
     const api = { size, draw, glom() { for (const l of lampor) l.id = ''; koll = 0; }, get q() { return q; }, set q(v) { q = v; size(); } }; return api;
   }
-  return { TEL, mat, tiles, rough, env, post, mats, wrap, cv, boj, SVANG };
+  return { PR, TEL, mat, tiles, rough, env, post, mats, wrap, cv, boj, SVANG };
 })();
