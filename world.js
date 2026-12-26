@@ -52,7 +52,7 @@ const M = {
   paint: GFX.mat({ vertexColors: true, roughness: .22, metalness: .05, envMapIntensity: 1.1 }),
   wood: S_(GFX.rough([210, 200, 190], 70, [2, 6, 50, 120], .8), Object.assign({ roughness: .45, ns: .4 }, VC)),
   conc: S_(GFX.rough([225, 222, 216], 80, [3, 9, 33, 110], 2.2, 14), Object.assign({ roughness: .95, ns: .8 }, VC)),
-  ballast: S_(GFX.rough([200, 195, 188], 190, [30, 62, 110], 5, 30), Object.assign({ roughness: 1, ns: 1.6 }, VC)),
+  ballast: S_(GFX.rough([200, 195, 188], 190, [30, 62, 110], 5, 30), Object.assign({ roughness: 1, ns: 1.6, color: new T.Color(3.1, 2.9, 2.75) }, VC)),
   stone: S_(GFX.rough([232, 230, 226], 46, [6, 60, 170], 1, 20), Object.assign({ roughness: .6, ns: .4 }, VC)),
   plaster: S_(GFX.rough([232, 228, 222], 44, [2, 5, 20, 100], 1.4, 8), Object.assign({ roughness: .95, ns: .5 }, VC)),
   ceil: S_(GFX.tiles([222, 220, 214], [150, 149, 144], 4, 4, 8), { roughness: .9, ns: .35 }),

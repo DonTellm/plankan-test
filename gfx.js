@@ -24,16 +24,23 @@ vec2 boj(float x,vec2 c){ vec2 s; vec4 r; float cx=c.x,k=1.; if(cx<800.){ s=vec2
   const LIGHT = `
 varying vec3 vWP; uniform float uPr;
 // Varje station har sitt eget ljus: färgton, hur mycket lamporna syns mot mörkret mellan dem, styrka och hur blankt golvet är
-float PF=0.; vec3 pT=vec3(1.); vec4 pK=vec4(1.,1.,1.,0.);
-void profil(float x, bool dj, vec4 z){
-  if(dj){ float w=z.x+z.z+z.w+.001; pT=(z.x*vec3(1.03,.98,.92)+z.z*vec3(.93,.98,1.07)+z.w*vec3(.965,1.,1.03))/w; pK=vec4(z.x*vec3(1.4,1.,.4)+z.z*vec3(1.35,1.18,.28)+z.w*vec3(1.35,.82,.25),0.)/w; }
-  else if(x<210.){ pT=vec3(1.01,.99,.95); pK=vec4(1.4,.93,.6,0.); }
-  else if(x<610.){ pT=vec3(1.07,.975,.85); pK=vec4(1.35,1.02,.55,0.); }
-  else if(x<1000.){ pT=vec3(.94,1.005,1.04); pK=vec4(1.3,.96,.75,0.); }
-  else if(x<1450.){ pT=vec3(1.025,.985,.94); pK=vec4(1.35,1.12,.45,0.); }
-  else if(x<2020.){ pT=vec3(.9,1.,1.12); pK=vec4(1.35,1.25,.5,1.); }
-  else { pT=vec3(1.02,.985,.95); pK=vec4(1.35,1.04,.5,0.); } }
-vec3 stamning(vec3 c){ float L=max(dot(c,vec3(.3,.59,.11)),.001), m=.5, q=m*pow(L/m,pK.x)*pK.y; q=max(q,L*.42); float tk=.8+.7*pK.w; q=q>tk?tk+(q-tk)/(1.+(q-tk)*1.1):q; vec3 t=mix(pT,vec3(1.1,1.,.86),pK.w*smoothstep(.75,1.5,L)); return mix(c,c/L*q*t,PF*uPr); }
+float PF=0., HF=0.; // HF: andelen spärrhall
+// Spärrhallarna: klart, svalt ljus över spärrarna och varmt halvmörker en bit därifrån
+float karna(float x){ float o=x<210.?0.:x<610.?420.:x<1000.?800.:x<1450.?1200.:x<2020.?1700.:2300., g=x>1450.&&x<2020.?x-1789.:abs(x-o)-92.; return exp(-g*g*.06); }
+float lampor(vec2 q){ float a=.5+.5*cos(q.x*1.5708)*cos(q.y*1.1); return a*a*a; }
+vec3 hallton(vec3 p, vec3 n, float dag){ float c=karna(p.x), l=lampor(p.xz), tak=max(-n.y,0.), golv=max(n.y,0.);
+  float rm=p.x>210.&&p.x<610.?1.:.4, far=smoothstep(5.,17.,abs(p.x>1450.&&p.x<2020.?p.x-1789.:abs(p.x-(p.x<210.?0.:p.x<610.?420.:p.x<1000.?800.:p.x<1450.?1200.:2300.))-92.)); float e=mix(.13,.085,rm)+.015*golv+.015*abs(n.z)+(.03+.04*golv)*l+c*(.46+.2*golv+.12*abs(n.x)); e*=1.-tak*(.7-.1*l); e*=1.-far*mix(.08,.15,rm);
+  return e*mix(mix(vec3(1.06,.98,.86),vec3(1.16,.96,.64),rm),vec3(.97,1.,1.01),c*.85)+dag*vec3(1.,.98,.95); }
+vec3 pT=vec3(1.); vec4 pK=vec4(1.,1.,1.,0.);
+void profil(float x, bool dj, vec4 z, float up){
+  if(dj){ float w=z.x+z.z+z.w+.001; pT=(z.x*vec3(1.03,.98,.92)+z.z*vec3(.93,.98,1.07)+z.w*vec3(.965,1.,1.03))/w; pK=vec4(z.x*vec3(1.65,.86,.4)+z.z*vec3(1.45,1.12,.28)+z.w*vec3(1.6,.68,.25),0.)/w; }
+  else if(x<210.){ pT=vec3(1.01,.99,.95); pK=vec4(1.65,.84,.6,0.); }
+  else if(x<610.){ pT=vec3(1.02,.985,.93); pK=vec4(1.7,.83,.6,0.); }
+  else if(x<1000.){ pT=mix(vec3(.95,1.005,1.035),vec3(1.05,.995,.91),smoothstep(.6,.9,up)); pK=vec4(1.55,.86,.75,0.); }
+  else if(x<1450.){ pT=vec3(1.,.992,.95); pK=vec4(1.6,1.,.45,0.); }
+  else if(x<2020.){ pT=vec3(.955,1.,1.05); pK=vec4(1.35,1.4,.7,1.); }
+  else { pT=vec3(1.02,.985,.95); pK=vec4(1.6,.9,.5,0.); } }
+vec3 stamning(vec3 c, vec3 n, float px){ float L=max(dot(c,vec3(.3,.59,.11)),.001), m=.5, q=m*pow(L/m,pK.x)*pK.y; q=max(q,L*.6); q*=(1.-pK.w)*(.13*cos(px*.2618)-.08)+1.; q*=1.-max(-n.y,0.)*(.42-.3*smoothstep(.45,.95,L))*(1.-.6*pK.w); float tk=.8+.7*pK.w; q=q>tk?tk+(q-tk)/(1.+(q-tk)*1.1):q; vec3 t=mix(pT,vec3(1.1,1.,.86),pK.w*smoothstep(.75,1.5,L)); return mix(c,c/L*q*t,PF*uPr); }
 // nivåerna under T-Centralen, utan grenar: golvhöjd, lamphöjd, lampavstånd, ljusstyrka och andelen röd, gång, blå, pendel
 vec4 dZ, dN; vec3 dL; float dC; // dL: läget tvärs över rummet och hur rummet är vridet, dC: andelen trappschakt och smala gångar
 float inom(float a, float v, float b){ return step(a,v)*step(v,b); }
@@ -50,7 +57,7 @@ void djupzon(vec3 p){
 vec3 djupljus(vec3 p, vec3 n0, out float lvl){
   float lz=dL.x, zt=abs(lz), y=p.y-dZ.x, k=dZ.w; vec3 n=vec3(mix(n0.x,n0.z,dL.y),n0.y,mix(n0.z,n0.x,dL.y)); vec2 A=vec2(-dZ.z-lz,dZ.y-p.y), B=vec2(dZ.z-lz,dZ.y-p.y); float da=length(A), db=length(B);
   float e=max(dot(n.zy,A)/da*.84+.16,0.)/(da+.35)+max(dot(n.zy,B)/db*.84+.16,0.)/(db+.35), E=e*dot(dN,vec4(2.2,1.45,1.75,2.35))+dot(dN,vec4(.09,.13,.1,.24))+.05*n.y;
-  E*=mix(.25,1.,smoothstep(-1.25,.02,y)); vec3 tl=vec3(mod(p.x+7.,14.)-7.,y-2.27,zt-7.45); E=mix(.05+.5/(dot(tl,tl)*.55+.9),E,k);
+  E*=mix(mix(.25,.72,uPr),1.,smoothstep(-1.25,.02,y)); vec3 tl=vec3(mod(p.x+7.,14.)-7.,y-2.27,zt-7.45); E=mix(.05+.5/(dot(tl,tl)*.55+.9),E,k);
   float zl=zt-6.2, da2=length(vec2(2.36-y,zl))+.02, t=max((n.y*(2.36-y)-n.z*sign(lz)*zl)/da2*.74+.26,0.)/(da2*.7+.42)*1.02+.15+.1*max(-n.y,0.), vagn=(1.-dN.w)*(1.-dN.y)*(1.-dC)*step(abs(zl),1.445)*step(-.05,y)*step(y,2.45);
   E=mix(E,mix(max(E*.5,t),max(E,t),.35),vagn); lvl=mix(max(mix(.12,.95,k),.75*vagn),.8,dC); PF=(1.-vagn)*(1.-dC)*(1.-dN.y)*k;
   vec3 ton=mix(vec3(1.,.95,.86),vec3(.98,.99,1.),dN.w), rum=(E*ton+k*ton*mix(.17,.3,dN.w)*max(-n.y,0.)*smoothstep(-.4,.2,y))*(1.-(1.-abs(n.y))*.3*exp(-max(y,0.)*2.6)*step(-.05,y));
@@ -66,28 +73,28 @@ vec3 placeLight(vec3 p, vec3 n, out float lvl){
   for(int i=0;i<2;i++){ vec2 L=vec2((i==0?-lz:lz)-p.z, ly-p.y); float d=length(L); e+=max(dot(n.yz,vec2(L.y,L.x))/d*.86+.14,0.)/(d+.35)*(1.+.3*cos((p.x-ox+66.8)*1.0472)/(1.+d*.32)); }
   float zt=inz(p), tr=length(vec2(7.5-zt,2.8-p.y));
   float plat=e*(ox<1.?1.9:1.95)+.035+.03*n.y+.05/(tr*tr+.35); plat*=mix(1.,ox>2200.?.46:.62,smoothstep(4.7,7.6,zt));
-  plat*=mix(.22,1.,smoothstep(-1.25,.02,p.y));
+  plat*=mix(mix(.22,.72,uPr),1.,smoothstep(-1.25,.02,p.y));
   float hall=.27+.25*max(n.y,0.)+.07*abs(n.z)+.13*max(-n.y,0.)+(.07+.13*max(n.y,0.))*cos(p.x*1.5708)*cos(p.z*1.1)+.07*cos(p.x*.41+1.)*max(n.y,0.);
   float tun=.075+.05*max(n.z*sign(-p.z),0.)*smoothstep(-1.,2.5,p.y);
   vec3 tl=vec3(mod(p.x+7.,14.)-7.,p.y-2.27,zt-7.45); float td=dot(tl,tl); vec3 tn=vec3(n.x,n.y,n.z*sign(p.z)); tun=tun*.8+.75*(.3+.7*max(dot(tn,-tl)/sqrt(td+.01),0.))/(td*.55+.7);
   bool upper=(p.y>2.95||(zt<4.62&&p.y>-.3))&&dx<(ox>1100.&&ox<1300.?170.:120.)&&(p.x>ox||ox<1300.);
-  float outside=upper?hall:tun, k=smoothstep(74.,72.2,dx);
+  float hall0=hall, outside=upper?hall:tun, k=smoothstep(74.,72.2,dx);
   if(upper&&p.x>1040.&&p.x<1111.){ float ute=smoothstep(1066.6,1065.6,p.x), dag=max(ute*.9,max(.42*exp(-max(p.x-1066.,0.)*.16),max(.5*smoothstep(-12.9,-14.5,p.z)*smoothstep(1090.,1086.,p.x)*smoothstep(3.6,8.,p.y),.5*smoothstep(1103.,1109.,p.x)*smoothstep(11.4,12.,p.z)*smoothstep(5.,8.,p.y)))); hall+=dag*(.55+.45*max(n.y,0.)+.3*abs(n.x)); }
   if(upper&&p.x>1305.&&p.x<1360.){ float sal=smoothstep(1339.4,1340.4,p.x), dag=max(sal*.42,max(.22*exp(-max(1340.-p.x,0.)*.2),.5*smoothstep(1312.,1318.,p.x)*(1.-smoothstep(1322.,1323.,p.x))*step(6.3,abs(p.z))*smoothstep(5.,8.,p.y))); hall+=dag*(.6+.4*max(n.y,0.)+.3*abs(n.x)); }
-  float E=mix(outside,plat,k); lvl=mix(upper?.85:.1,1.,k);
+  outside=upper?hall:tun; float E=mix(outside,plat,k); lvl=mix(upper?.85:.1,1.,k);
   float inTrain=step(abs(zt-6.2),1.445)*step(-.05,p.y)*step(p.y,2.45);
   if(inTrain>.5){ float zl=zt-6.2; vec2 La=vec2(2.36-p.y,-zl); float da=length(La)+.02, t=max(dot(vec2(n.y,n.z*sign(p.z)),La)/da*.74+.26,0.)/(da*.7+.42)*1.02+.15+.1*max(-n.y,0.); t*=1.-.55*smoothstep(.7,1.1,abs(zl))*(1.-smoothstep(.08,.42,p.y)); E=mix(max(E*.5,t),max(E,t),.35); lvl=max(lvl,.75); }
-  vec3 c=E*warm; c+=k*(1.-inTrain)*smoothstep(-.4,.2,p.y)*golv*((.2+.05*cos((p.x-ox+66.8)*1.0472)*cos(zt*1.1-2.6))*max(-n.y,0.)+.04*(1.-abs(n.y))); // ljus som studsar från golvet
+  if(upper) lvl=mix(lvl,.14+.4*karna(p.x),uPr*(1.-k)); vec3 c=E*warm; if(upper){ HF=(1.-k)*uPr; c=mix(c,hallton(p,n,hall-hall0),HF); } c+=k*(1.-inTrain)*smoothstep(-.4,.2,p.y)*golv*((.2+.05*cos((p.x-ox+66.8)*1.0472)*cos(zt*1.1-2.6))*max(-n.y,0.)+.04*(1.-abs(n.y))); // ljus som studsar från golvet
   // hörnen: mindre ljus når in där vägg möter golv och tak, och under perrongkanten
   { float inne=k*(1.-inTrain)*step(-.05,p.y)*(1.-smoothstep(1440.,1500.,p.x)*(1.-smoothstep(1935.,1985.,p.x))), v=1.-abs(n.y); c*=1.-inne*v*(.34*exp(-max(p.y,0.)*2.6)+.3*exp(-max(ly-p.y,0.)*2.2)); c*=1.-inne*max(-n.y,0.)*.3*smoothstep(5.2,7.8,zt); }
   float o=smoothstep(1440.,1500.,p.x)*(1.-smoothstep(1935.,1985.,p.x));
-  if(p.x>1772.3&&p.x<1812.&&zt<8.15&&p.y<-1.45||p.x>1772.3&&p.x<1781.&&zt<2.72&&p.y<-.02) { float g=p.x<1781.?smoothstep(-4.4,0.,p.y)*.5:0.; c=(hall+g)*warm; lvl=.85; }
+  if(p.x>1772.3&&p.x<1812.&&zt<8.15&&p.y<-1.45||p.x>1772.3&&p.x<1781.&&zt<2.72&&p.y<-.02) { float g=p.x<1781.?smoothstep(-4.4,0.,p.y)*.5:0.; c=(hall+g)*warm; lvl=.85; HF=uPr; c=mix(c,hallton(p,n,g),HF); lvl=mix(lvl,.14+.4*karna(p.x),HF); }
   else if(o>0.){ vec3 s=normalize(vec3(-.42,.62,.62)); float t=(4.1-p.y)/s.y; vec3 h=p+s*t; float sh=1.; 
     if(p.y<4.09) sh=1.-(1.-smoothstep(13.1,13.6,abs(h.z-8.15)))*(1.-smoothstep(73.,74.,abs(h.x-1700.)));
     float roof=p.y<4.09?(1.-.5*(1.-smoothstep(9.,14.,abs(p.z-8.15)))*(1.-smoothstep(70.,80.,dx))):1.;
     vec3 day=(vec3(.5,.49,.47)*(.75+.3*n.y)+vec3(.05,.045,.04)*max(-n.y,0.))*(p.y<4.09?mix(.42,1.,smoothstep(.5,1.,roof)):1.)*roof*1.15+vec3(1.5,1.28,.98)*max(dot(n,s),0.)*sh; if(p.y<-1.&&zt>4.2&&zt<8.2) day*=.6;
     { float zb=p.z>8.?abs(p.z-15.9):zt; vec2 L=vec2(3.1-zb,3.7-p.y); float d=length(L); day+=vec3(.93,.97,1.)*k*(max(dot(vec2(n.y,-n.z*sign(p.z>8.?p.z-15.9:p.z)),vec2(L.y,-L.x))/d,0.)*.9+.12)/(d+.5)*step(p.y,4.35); } if(inTrain>.5) day=max(day*.7,vec3(.6)); c=mix(c,day,o); lvl=mix(lvl,.45+.55*sh*roof,o); }
-  PF=max(k,o)*(1.-inTrain);
+  PF=max(k,o)*(1.-inTrain)*(1.-HF);
   // kupén i bilen på Slussen: svagt ljus från instrumenten, lampan i taket och listerna i dörrarna
   if(abs(p.x-2301.35)<1.55&&zt<.845&&p.y>.21&&p.y<1.535){ vec3 a=vec3(2302.42,.92,0.)-p, b=vec3(2301.1,1.5,0.)-p; float da=dot(a,a), db=dot(b,b); c=vec3(1.,.42,.16)*(.25+.75*max(dot(n,a)/sqrt(da+.01),0.))*.55/(da+.3)+vec3(1.,.86,.7)*(.35+.65*max(dot(n,b)/sqrt(db+.01),0.))*.5/(db+.25)+vec3(.42,.2,.95)*(.12+.3*smoothstep(.45,.82,zt))+.06; lvl=.35; PF=0.; }
   return c; }
@@ -125,9 +132,9 @@ vec3 slit(vec3 p, vec3 n){
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSk;\n' + LJUS).replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif(uSk>.5){ gl_FragColor=vec4(0.); return; }').replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   ` + (folk ? `float hudm=smoothstep(.2,.42,(diffuseColor.r-diffuseColor.b)/(diffuseColor.r+.02))*step(diffuseColor.b,diffuseColor.g*1.02+.01)*smoothstep(.02,.07,diffuseColor.r); roughnessFactor=mix(roughnessFactor,.5,hudm*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(1.06,.99,.93),hudm*.26);`
     : `{ vec2 q=vec2(vWP.x,vWP.z+vWP.y*1.6); float sl=vn(q*.9)*.6+vn(q*4.3)*.4; roughnessFactor=clamp(roughnessFactor*mix(.62,1.5,sl),.05,1.); }`)).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-  float lvl; vec3 wN=inverseTransformDirection(geometry.normal,viewMatrix); vec3 pl; bool dj=vWP.x>1040.&&vWP.x<1360.&&!(vWP.y>3.2&&vWP.x<1109.7||vWP.y>7.3&&vWP.x<1118.||vWP.y>3.2&&vWP.x>1294.)&&(vWP.y<-1.3||vWP.z>11.05||vWP.y<-.3&&abs(vWP.z)<4.35&&abs(vWP.x-1200.)>72.6); if(dj){ djupzon(vWP); pl=djupljus(vWP,wN,lvl); } else { vec3 hP=hem(vWP); pl=placeLight(hP,wN,lvl)` + (folk ? '' : '*slit(hP,wN)') + `; } profil(vWP.x,dj,dN); if(dj) pl*=1.+PF*uPr*dN.z*step(abs(wN.y),.6)*clamp(wN.y*1.1,-.35,.4); pl=stamning(pl);
+  float lvl; vec3 wN=inverseTransformDirection(geometry.normal,viewMatrix); vec3 pl; bool dj=vWP.x>1040.&&vWP.x<1360.&&!(vWP.y>3.2&&vWP.x<1109.7||vWP.y>7.3&&vWP.x<1118.||vWP.y>3.2&&vWP.x>1294.)&&(vWP.y<-1.3||vWP.z>11.05||vWP.y<-.3&&abs(vWP.z)<4.35&&abs(vWP.x-1200.)>72.6); if(dj){ djupzon(vWP); pl=djupljus(vWP,wN,lvl); } else { vec3 hP=hem(vWP); pl=placeLight(hP,wN,lvl)` + (folk ? '*(1.+HF*.4)' : '*slit(hP,wN)') + `; ` + (folk ? 'lvl=mix(lvl,.65,HF);' : '') + ` } profil(vWP.x,dj,dN,wN.y); if(dj) pl*=1.+PF*uPr*dN.z*step(abs(wN.y),.6)*clamp(wN.y*1.1,-.35,.4); pl=stamning(pl,wN,vWP.x); { float sy=vWP.y-(dj?dZ.x:0.); pl*=1.+PF*uPr*(dj?1.:vWP.x>1450.&&vWP.x<2020.?.35:1.8)*step(-1.35,sy)*(1.-smoothstep(-.7,-.45,sy))*smoothstep(-.2,.5,wN.y); }
   reflectedLight.indirectDiffuse=vec3(0.); reflectedLight.directDiffuse+=pl*material.diffuseColor; reflectedLight.indirectSpecular*=lvl; reflectedLight.indirectSpecular*=.82; float gl=mix(1.,pK.z,PF*uPr*smoothstep(.5,.9,wN.y)); reflectedLight.indirectSpecular*=gl;
-  { vec3 wV=inverseTransformDirection(geometry.viewDir,viewMatrix); wV=normalize(vec3(wV.xy,wV.z-boj(vWP.x,cameraPosition.xy).y*wV.x)); float nv=clamp(dot(wN,wV),0.,1.), ra=clamp(material.specularRoughness,.06,1.); vec3 F=material.specularColor+(vec3(1.)-material.specularColor)*pow(1.-nv,5.)*(1.-ra*.75); vec3 wR=reflect(-wV,wN); float lg; if(dj) lg=djupglans(vWP,wR,ra); else lg=lampglans(hem(vWP),wR,ra); reflectedLight.directSpecular+=F*lg*vec3(3.6,3.45,3.2)*(1.+1.1*smoothstep(.8,.97,wN.y))*gl; }` + (folk ? `
+  { vec3 wV=inverseTransformDirection(geometry.viewDir,viewMatrix); wV=normalize(vec3(wV.xy,wV.z-boj(vWP.x,cameraPosition.xy).y*wV.x)); float nv=clamp(dot(wN,wV),0.,1.), ra=clamp(material.specularRoughness,.06,1.); vec3 F=material.specularColor+(vec3(1.)-material.specularColor)*pow(1.-nv,5.)*(1.-ra*.75); vec3 wR=reflect(-wV,wN); if(HF>.01&&!dj&&abs(wN.y)>.8){ float up=step(0.,wN.y), t=clamp(3./max(abs(wR.y),.04),0.,40.); vec3 hp=vWP+wR*t; float sk=mix(karna(hp.x)*.75+.05,karna(hp.x)*.6+lampor(hp.xz)*.07,up)*exp(-t*.02); reflectedLight.directSpecular+=HF*(.03+.8*pow(1.-nv,2.5))*(1.-ra*.45)*sk*vec3(1.,.985,.93); } float lg; if(dj) lg=djupglans(vWP,wR,ra); else lg=lampglans(hem(vWP),wR,ra); reflectedLight.directSpecular+=F*lg*vec3(3.6,3.45,3.2)*(1.+1.1*smoothstep(.8,.97,wN.y))*gl; }` + (folk ? `
   // hud: ljuset går en bit in och kommer ut varmare i övergången till skugga. Tyg: fina trådar på nära håll
   { float sk=clamp(1.-dot(pl,vec3(.33))*1.1,0.,1.); reflectedLight.directDiffuse+=hudm*material.diffuseColor*vec3(.085,.036,.02)*(.35+sk)*lvl; 
 #ifdef USE_UV
