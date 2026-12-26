@@ -15,7 +15,12 @@ for (const b of BAND) {
 }
 
 // Ta Satti spelar mitt i biljetthallen på T-Centralen, en bit utanför spärrarna
-const SATTIPLATS = (() => { const s = sites.find(q => q.ox === ST[3] && q.dir < 0), X = s.X(s.gu + 8), Y = s.H, Z = -.4; walls.push({ x0: X - .75, x1: X + 1.4, y0: Y, y1: Y + 1.9, z0: Z - 2.15, z1: Z + 2.15, cam: 2 }); return { X, Y, Z }; })();
+const SATTIPLATS = (() => { const s = sites.find(q => q.ox === ST[3] && q.dir < 0), X = s.X(s.gu + 8), Y = s.H, Z = -.4; walls.push({ x0: X - .75, x1: X + 1.4, y0: Y, y1: Y + 1.9, z0: Z - 2.15, z1: Z + 2.15, cam: 2 });
+  // Publiken står i tre bågar framför honom. Mitt i är det öppet, så att man ser honom från starten och kan gå fram
+  let r = 211, n = 0; const q = () => (r = r * 16807 % 2147483647) / 2147483647, tel = matchMedia('(pointer:coarse)').matches;
+  for (let rad = 0; rad < 3; rad++) { const R = 3.5 + rad * .78; for (const e of [-1, 1]) for (let v = 1.35 / R + rad % 2 * .1; v < 1.62 - rad * .06; v += (tel ? 1.15 : .76) / R) { const V = e * v + (q() - .5) * .05, L = R + (q() - .5) * .24, x = X - Math.cos(V) * L, z = Z + Math.sin(V) * L; if (q() < .07 || walls.some(w => !w.off && w.y0 < Y + 1.5 && w.y1 > Y + .1 && x + .3 > w.x0 && x - .3 < w.x1 && z + .3 > w.z0 && z - .3 < w.z1)) continue;
+    person(W, x, Y, z, Math.atan2(x - X, z - Z) + (q() - .5) * .3, 0, n++ * 5 + 3 + rad); const m = W.people[W.people.length - 1]; m.pub = m.satti = true; scene.add(m); walls.push({ x0: x - .2, x1: x + .2, y0: Y, y1: Y + 1.7, z0: z - .2, z1: z + .2, cam: 2, pub: true }); } }
+  return { X, Y, Z }; })();
 
 // Bilen på Slussen får samma fria yta som banden
 { const x0 = ST[5] - 1.4, x1 = ST[5] + 4.4; for (const m of W.people.slice()) if (Math.abs(m.position.y) < 1 && m.position.x > x0 && m.position.x < x1 && Math.abs(m.position.z) < 3.2) { const p = m.position; W.people.splice(W.people.indexOf(m), 1); FLYTTADE.push([m.position.x, m.position.z]); scene.remove(m); for (const w of walls) if (w.cam === 2 && w.x0 < p.x && w.x1 > p.x && w.z0 < p.z && w.z1 > p.z && Math.abs(w.y0 - p.y) < 1) w.off = true; }
