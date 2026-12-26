@@ -187,7 +187,7 @@ const DJUP = (() => {
       for (const [k, z] of [[0, -5], [1, -3.4], [2, -1.8], [3, -.2], [4, 1.4], [5, 3], [6, 4.6]]) { Vs.box('steel', h1 - .05, h1, H + .4, H + 2.5, z - .77, z + .77, 0xaeb6b9); Vs.sign(aff(k + 3), h1 - .06, H + 1.45, z, 1.44, 2, 'x-'); }
       hang(Vs, skylt([['↓', 84], ['13', 54, '#fff', '#d6362c'], ['Ropsten', 58], ['14', 54, '#fff', '#d6362c'], ['Mörby centrum', 58]], 1300, 140), h0 + .4, H + 2.75, 0, 4, .42, 'x+', C); hang(Vs, skylt([['↑', 84], ['Utgång', 60, '#ffd94a'], ['Götgatan', 58], ['17 18 19', 54, '#fff', '#3f9b46']], 1300, 140), b - .4, 3.0, 0, 4, .42, 'x-', 4.4);
       for (const s of S_1) for (const x of [a + 26, a + 74, b - 22]) { const m = skylt([[s < 0 ? '3' : '4', 84, '#16181a', '#f4f3ec'], [s < 0 ? '13' : '14', 54, '#fff', '#d6362c'], [s < 0 ? 'Ropsten' : 'Mörby centrum', 62]], 900, 130); hang(Vs, m, x, 2.75, s * 2.9, 2.5, .36, '', TAK(END, 2.9)); } });
-    for (const q of boards.slice(nb)) q.vast = true; }
+    for (const q of boards.slice(nb)) { q.vast = true; for (const m of q.nat) m.position.z += MV; } }
 
   // Folk på bänkarna, och skuggorna under dem
   const blob = b => { for (const m of b.people) { const { x, y, z } = m.position, r = .62, h = y + .014; b.q('skugga', [x - r, h, z + r], [x + r, h, z + r], [x + r, h, z - r], [x - r, h, z - r], undefined, [[0, 0], [1, 0], [1, 1], [0, 1]]); } };
