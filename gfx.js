@@ -51,7 +51,7 @@ vec3 hem(vec3 p){ if(p.x>2100.&&p.z>8.1) p.z-=16.4; return p; }
 float inz(vec3 p){ float z=abs(p.z); return z+(1.-smoothstep(110.,215.,abs(p.x-1700.)))*step(3.3,z)*step(z,7.3)*step(-1.35,p.y); }
 vec3 placeLight(vec3 p, vec3 n, out float lvl){
   float ox = p.x<210.?0.:p.x<610.?420.:p.x<1000.?800.:p.x<1450.?1200.:p.x<2020.?1700.:2300., dx=abs(p.x-ox);
-  vec3 warm=vec3(1.,.965,.9); float ly = ox<1.?5.1:ox>1450.&&ox<2020.?4.4:4.3, lz=ox<1.?2.5:ox>1450.&&ox<2020.?2.3:3.4, e=0.; vec3 golv=ox<1.?vec3(.95,.97,1.):ox<500.?vec3(1.,.92,.76):ox<900.?vec3(.96,.9,.82):ox<1300.?vec3(1.,.95,.85):vec3(1.,.86,.62);
+  vec3 warm=vec3(1.,.965,.9); float ly = ox<1.?5.1:ox>1450.&&ox<2020.?4.4:4.3, lz=ox<1.?2.5:ox>1450.&&ox<2020.?2.3:3.4, e=0.; vec3 golv=ox<1.?vec3(.95,.97,1.):ox<500.?vec3(1.,.92,.76):ox<900.?vec3(.96,.9,.82):ox<1300.?vec3(.97,.955,.93):vec3(1.,.9,.74);
   for(int i=0;i<2;i++){ vec2 L=vec2((i==0?-lz:lz)-p.z, ly-p.y); float d=length(L); e+=max(dot(n.yz,vec2(L.y,L.x))/d*.86+.14,0.)/(d+.35)*(1.+.3*cos((p.x-ox+66.8)*1.0472)/(1.+d*.32)); }
   float zt=inz(p), tr=length(vec2(7.5-zt,2.8-p.y));
   float plat=e*(ox<1.?1.9:1.95)+.035+.03*n.y+.05/(tr*tr+.35); plat*=mix(1.,ox>2200.?.46:.62,smoothstep(4.7,7.6,zt));
