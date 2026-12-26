@@ -82,7 +82,7 @@ function glidAv(hopp) { const g = P.glid; if (!g) return; P.glid = null; glidT =
 function glida(dt) { const g = P.glid, r = g.r; g.t += dt; g.v = Math.min(8.6, g.v + dt * 4.2); g.u += g.v * dt; if (g.u >= g.L - .05) { let e = null; for (const o of [.45, .8, 1.2]) for (const q of [0, g.s * .55, -g.s * .55]) { const X = r.b[0] + g.ux * o + g.uz * q, Z = r.b[2] + g.uz * o - g.ux * q; if (!e && gfree(X, r.b[1] - .92, Z)) e = [X, Z]; } g.u = g.L; if (e) { P.x = e[0]; P.z = e[1]; } glidAv(false); return; }
   const k = g.u / g.L, e = smooth(g.t / .16), y = r.a[1] + (r.b[1] - r.a[1]) * k - (g.typ === 'sitt' ? .47 : .5); P.x = r.a[0] + g.ux * g.u; P.z = r.a[2] + g.uz * g.u; P.y = g.fr[1] + (y - g.fr[1]) * e; P.vx = g.ux * g.v; P.vz = g.uz * g.v; P.face = Math.atan2(-g.ux, -g.uz); P.mark = P.y; P.an = 0; P.gr = true; P.loss = null;
   const a = wrap(P.face - P.yaw); if (P.look <= 0) { P.yaw += a * Math.min(1, dt * 3); P.pitch += ((g.typ === 'sitt' ? -.34 : -.5) - P.pitch) * Math.min(1, dt * 4); } }
-const jump = () => { if (P.glid) { if (P.glid.t > .25) glidAv(true); return; } if (BIL.inuti()) { if (P.satt > .6) BIL.ut(); return; } if (P.gr && !tj && state === 'play') { P.vy = P.v0 = P.tr ? 2.2 : 4.7; P.gr = false; } };
+const jump = () => { if (P.glid) { if (P.glid.t > .25) glidAv(true); return; } if (BIL.inuti()) { if (P.satt > .6) BIL.ut(); return; } if (P.gr && !tj && state === 'play' && clock > SLAG.skydd - 1.1) { P.vy = P.v0 = P.tr ? 2.2 : 4.7; P.gr = false; } };
 function use() { if (acts) acts(); }
 
 // Planka bakom någon: är du tätt bakom i spärren går du i samma takt som den framför
@@ -148,7 +148,7 @@ function finish(won, by, fedUp) {
   $('res').textContent = won ? `Du klarade hela resan utan att bli fångad, på ${Math.floor(time / 60)} min ${Math.round(time % 60)} s.` : fedUp === 'paid' ? 'Du betalade boten på plats.' : fedUp === 'stannade' ? 'Du stannade när vakten bad dig, så det blev ingen brottning. Men du får böter.' : fedUp ? 'Kontrollanterna tröttnade på ditt tjafs. Du får böter.' : 'Vakten tog dig utan biljett. Du får böter.'; if (!won) $('res').textContent += ' Ett månadskort kostar 1 060 kr. Före valet kostade det 530.';
   $('s1').textContent = `${P.far} ${P.far === 1 ? 'station' : 'stationer'} à 1 000 kr${P.hitte ? ' och 500 kr i hittelön' : ''}`; $('v1').textContent = kr(P.cash); $('fine').hidden = won; $('pk').hidden = won; $('v2').textContent = '−' + kr(FINE); $('v3').textContent = kr(net); $('v4').textContent = kr(purse); if (globalThis.POANG_) POANG_.slut(won); $('again').focus();
 }
-const caught = (g, fedUp) => BROTT.start(g, fedUp); // han brottas ner först, sedan kommer slutsidan
+const caught = (g, fedUp) => SLAG.hall(g, fedUp); // han brottas ner först, sedan kommer slutsidan
 let hudN = '', hudT = 5; const last = {}; function set(i, t) { if (last[i] !== t) $(i).textContent = last[i] = t; }
 
 // ---- Kamera: följer bakom och hålls inne i rummet

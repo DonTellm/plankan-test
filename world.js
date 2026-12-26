@@ -153,7 +153,7 @@ const arch = z => 3 + 3 * Math.sqrt(Math.max(0, 1 - (z / 7.8) ** 2));
 // telefonen i handen på dem som står och tittar i den
 const MOBG = (() => { const g = new T.BoxGeometry(.074, .152, .009), c = []; for (let i = 0; i < 24; i++) c.push(...(i >= 16 && i < 20 ? [.5, .62, .75] : [.03, .032, .036])); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; })(); M.mob_ = new T.MeshBasicMaterial({ vertexColors: true });
 function person(b, x, y, z, a, seat, i) {
-  const m = new T.Mesh(HUMAN.npc(i, seat), HUMAN.npcMat(i)); m.position.set(x - (seat ? Math.sin(a) * .04 : 0), y, z - (seat ? Math.cos(a) * .04 : 0)); m.rotation.y = a; m.scale.setScalar(.95 + (i * 37 % 10) / 100); m.npc = true; m.li = ((Math.floor(i) % 8) + 8) % 8; m.sitter = !!seat; if (m.geometry.tel) { const t = new T.Mesh(MOBG, M.mob_); t.matrix.copy(m.geometry.tel); t.matrixAutoUpdate = false; m.add(t); } b.people.push(m);
+  const m = BLAND.npc(i, seat, i * 1.37 + x * .31 + z * 2.3); m.position.set(x - (seat ? Math.sin(a) * .04 : 0), y, z - (seat ? Math.cos(a) * .04 : 0)); m.rotation.y = a; m.scale.setScalar(.95 + (i * 37 % 10) / 100); m.npc = true; m.li = ((Math.floor(i) % 8) + 8) % 8; m.sitter = !!seat; if (m.geometry.tel) { const t = new T.Mesh(MOBG, M.mob_); t.matrix.copy(m.geometry.tel); t.matrixAutoUpdate = false; m.add(t); } b.people.push(m);
 }
 
 // ---- Perrong

@@ -194,7 +194,7 @@ function sched(t) {
   const X = east ? r - TURN : END + TURN - r; return { x: X, z: side * (TZ - indrag(X)), v, open, left: g.dw - 1.8 - k, stop: k < g.dw && g.ox !== undefined ? g : null, dir: east ? 1 : -1 };
 }
 const NT = 7, trains = [];
-for (let i = 0; i < NT; i++) { const G = TR.clone(); TR.children.forEach((c, k) => { const q = G.children[k]; q.kind = c.kind; q.npc = c.npc; q.li = c.li; q.sitter = c.sitter; }); scene.add(G); trains.push({ G, lykt: [0, 1].map(k => G.getObjectByName('lykt' + k)), off: i * PERIOD / NT, d: [-1, 1].map(s => [-1, 1].map(d => G.getObjectByName(`d${s}${d}`))) }); }
+for (let i = 0; i < NT; i++) { const G = TR.clone(); TR.children.forEach((c, k) => { const q = G.children[k]; q.kind = c.kind; q.npc = c.npc; q.li = c.li; q.fv = c.fv; q.sitter = c.sitter; }); scene.add(G); trains.push({ G, lykt: [0, 1].map(k => G.getObjectByName('lykt' + k)), off: i * PERIOD / NT, d: [-1, 1].map(s => [-1, 1].map(d => G.getObjectByName(`d${s}${d}`))) }); }
 function moveTrains(t) { for (const r of trains) { const q = sched(t + r.off); r.dx = r.x === undefined ? 0 : q.x - r.x; r.dz = r.z === undefined ? 0 : q.z - r.z; Object.assign(r, q); r.G.position.set(r.x, 0, r.z); r.lykt[0].visible = r.dir > 0; r.lykt[1].visible = r.dir < 0;
   for (const i of [0, 1]) { const o = (i ? 1 : -1) === (r.z < 0 ? 1 : -1) ? r.open : 0; r.d[i][0].position.x = -.62 * o; r.d[i][1].position.x = .62 * o; } } }
 function eta(ox, side, t) { const g = segs.find(q => q.side === side && q.ox === ox); let m = 1e9; for (const r of trains) { const k = (((t + r.off - g.t) % PERIOD) + PERIOD) % PERIOD; if (k < g.dw - 2) return 0; m = Math.min(m, PERIOD - k); } return m; }

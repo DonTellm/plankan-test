@@ -7,7 +7,7 @@ const BLK = new T.BoxGeometry(.05, .085, .008), BLM = new T.MeshBasicMaterial({ 
 const LASARE = (() => { const b = new Batch(); b.soft('col', -.036, .036, -.1, .09, -.018, .012, .01, 0x15181b); b.box('glow', -.028, .028, -.02, .075, .0121, .0135, 0x6fb4c6); b.box('col', -.026, .026, -.085, -.03, .0121, .014, 0x3a4046); return b; })();
 function guardBody(i, boss) {
   const h = HUMAN.make(boss ? 'vakt' : i % 2 ? 'kkvinna' : 'kman'), G = h.G, sk = shadow(.55); h.stil = { arm: boss ? -.04 : .02, arms: -1, vagg: boss ? .045 : .015, vrid: .03, nick: .006, rygg: boss ? -.03 : .01, ficka: -1 }; G.scale.setScalar(boss ? 1.02 : .97 + (i * 37 % 7) / 100); if (!boss) { h.lasare = new T.Group(); LASARE.build(h.lasare); h.L.la[1].add(h.lasare); }
-  G.add(sk); const L = h;
+  G.add(sk); const L = h; BLAND.vakt(h, i);
   const cg = new T.CircleGeometry(SEE, 18, Math.PI / 2 - HALFV, HALFV * 2); cg.rotateX(-Math.PI / 2);
   const cone = new T.Mesh(cg, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide })); cone.position.y = .035; G.add(cone);
   const bar = new T.Mesh(new T.BoxGeometry(.4, .035, .035), new T.MeshBasicMaterial({ color: 0xffd23c })); bar.position.y = 2; G.add(bar);
@@ -165,7 +165,7 @@ function stepGuards(dt) {
     else if (g.mode === 'stun') { g.want = Math.atan2(-dx, -dz); if ((g.stun -= dt) <= 0) { g.mode = g.tr === P.tr ? g.boss ? 'chase' : 'follow' : 'patrol'; g.lost = 0; g.runT = 0; g.cool = 6; } }
     else if (g.mode === 'stopp') { // vakten har hunnit ikapp och du springer inte: prat, ingen brottning
       P.boss = hunted = true; g.want = Math.atan2(-dx, -dz); if (!same) { g.mode = 'chase'; g.lost = 0; continue; } if (flyr() && !P.seat) { if ((g.ryck += dt) > .3) { g.mode = 'chase'; g.lost = 0; g.vila = .8; say('Du springer ifrån vakten! Nu får den brotta ner dig!', 2.4); } continue; } g.ryck = 0;
-      if (d > 1.5) { if (g.tr) { const m = P.lx - g.lx; g.lx += Math.sign(m) * Math.min(Math.abs(m), dt * 3); } else chase(g, dt, 3.6); } else if ((g.tala -= dt) <= 0) { finish(false, g, 'stannade'); return; } }
+      if (d > 1.5) { if (g.tr) { const m = P.lx - g.lx; g.lx += Math.sign(m) * Math.min(Math.abs(m), dt * 3); } else chase(g, dt, 3.6); } else if ((g.tala -= dt) <= 0) { caught(g); return; } }
     else if (g.mode === 'post') { g.want = Math.atan2(-dx, -dz); P.boss = true; if (!tj && !(P.tr && P.tr.open < .75)) { hunted = true; g.react += dt; if (g.react > .35) { g.mode = 'chase'; g.lost = 0; } } }
     else if (g.mode === 'patrol') {
       g.see = seen ? g.see + dt / (.3 + d * .075) * (P.seat ? .45 : 1) : Math.max(0, g.see - dt * .6); // den som sitter still märks mindre
@@ -187,13 +187,13 @@ function stepGuards(dt) {
       const cut = g.tr !== P.tr && (g.tr ? g.tr.open < .1 : P.tr.open < .1); g.lost = cut ? 9 : !paid || d > 13 ? g.lost + dt : Math.max(0, g.lost - dt);
       if (g.lost > 3) { g.mode = g.tr ? 'patrol' : 'back'; g.see = 0; g.near = false; say('Du gick ifrån kontrollanterna'); }
     } else if (g.mode === 'chase') {
-      hunted = true; if (g.boss) P.boss = true;
+      hunted = true; if (g.boss) P.boss = true; if (g.boss && same) { const s = SLAG.strid(g, d, dt); if (state !== 'play') return; if (s) continue; }
       if (g.tr && same) { const m = P.lx - g.lx; g.lx += Math.sign(m) * Math.min(Math.abs(m), dt * (g.boss ? 3.2 : 3)); g.want = m > 0 ? -Math.PI / 2 : Math.PI / 2; g.walk += dt * 6.5; }
       else if (g.tr) { const r = g.tr; if (r.open > .8 && !P.tr) { const m = nearDoor(r, g.x) - g.x; if (Math.abs(m) > .1) { g.lx += Math.sign(m) * Math.min(Math.abs(m), dt * 3.5); g.walk += dt * 6.5; } else { const sd = Math.sign(r.z); g.z = sd * (4.1 - indrag(r.x)); g.off = r.z - g.z; g.x = r.x + g.lx; g.y = 0; g.tr = null; g.ox = r.stop ? r.stop.ox : ST[at_(g.x)]; g.path = round(g.ox, 0); g.i = 0; } } } // hoppar av efter dig
-      else if (g.dyk > 0) JAKT.dyk(g, dt); else chase(g, dt, g.vila > 0 ? g.sp * .25 : g.sp);
+      else if (g.dyk > 0) JAKT.dyk(g, dt); else if (g.ont > 0) ; else chase(g, dt, g.vila > 0 ? g.sp * .25 : g.sp);
       if (!g.boss) { g.mode = 'follow'; g.runT = 0; continue; } // kontrollanter jagar aldrig ner någon
       if (g.vila > 0) g.vila -= dt; g.flykt = flyr() ? 1 : Math.max(0, (g.flykt || 0) - dt);
-      if (d < (g.dyk > 0 ? .66 : .85) && same && (paid || g.line) && !(g.vila > 0)) { if (g.flykt > 0) { caught(g); return; } Object.assign(g, { mode: 'stopp', vila: 0, tala: 4.2, ryck: 0, lost: 0 }); PRAT.sag(g, 'stopp', 2.1, 3.4); say('Vakten har stoppat dig. Stå still så blir det böter, eller spring!', 3.4); continue; }
+      if (d < (g.dyk > 0 ? .66 : .85) && same && (paid || g.line || SLAG.arg > clock) && !(g.vila > 0) && clock > SLAG.skydd) { if (g.flykt > 0) { caught(g); return; } Object.assign(g, { mode: 'stopp', vila: 0, tala: 4.2, ryck: 0, lost: 0 }); PRAT.sag(g, 'stopp', 2.1, 3.4); say('Vakten har stoppat dig. Spring eller slåss, annars tar den tag i dig!', 3.4); continue; }
       const cut = g.tr !== P.tr && (g.tr ? g.tr.open < .1 : P.tr.open < .1); // dörrarna gick igen emellan er
       g.lost = cut ? g.boss ? g.lost + dt : 9 : !paid && !g.line || d > g.far ? g.lost + dt : Math.max(0, g.lost - dt);
       if (g.lost > g.hold) { g.mode = g.tr ? 'patrol' : 'back'; g.see = 0; if (g === boss) { g.out = false; bossLeft = 0; } say(g.boss ? 'Du skakade av dig vakten!' : 'Du skakade av dig kontrollanterna'); }
