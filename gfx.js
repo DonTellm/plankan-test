@@ -91,11 +91,11 @@ float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fra
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y); }
 vec3 slit(vec3 p, vec3 n){
   float zt=inz(p); if(p.y<-3.&&p.x>1400.&&p.x<1770.) return vec3(1.); if(abs(zt-6.2)<1.56&&p.y>-1.&&p.y<2.95) return vec3(1.);
-  if(n.y>.6){ float a=vn(p.xz*.7)*.55+vn(p.xz*3.1)*.45, s=mix(.78,1.1,a);
+  if(n.y>.6){ float a=vn(p.xz*.7)*.55+vn(p.xz*3.1)*.45, s=mix(.88,1.,a);
     if(p.y<-.5&&zt>4.2&&p.y>-2.) return mix(vec3(.62,.45,.33),vec3(1.05,.98,.9),vn(p.xz*vec2(.6,3.)))*s;
     vec2 q=p.xz*1.3,c=floor(q); float r=h2(c+3.1),d=length(fract(q)-.12-.76*vec2(h2(c),h2(c+7.3))); s*=1.-.4*step(.62,r)*(1.-smoothstep(.014,.03+.012*r,d));
     if(p.y>-.2||p.x<1400.){ float g=vn(p.xz*vec2(.22,.6)+7.)*.5+vn(p.xz*vec2(.9,2.6))*.3+vn(p.xz*9.)*.2, gang=1.-.12*exp(-pow((zt-3.2)*1.1,2.)); // gångstråk och smuts
-      s*=mix(.6,.96,smoothstep(.2,.8,g))*gang; float st=vn(p.xz*vec2(14.,1.3)+3.)*vn(p.xz*vec2(1.1,17.)); s*=1.-.13*smoothstep(.42,.75,st); }
+      s*=mix(.7,.87,smoothstep(.2,.8,g))*gang; float st=vn(p.xz*vec2(14.,1.3)+3.)*vn(p.xz*vec2(1.1,17.)); s*=1.-.13*smoothstep(.42,.75,st); }
     return vec3(s,s*.987,s*.965); }
   if(n.y<-.6) return vec3(mix(.94,1.03,vn(p.xz*.45)*.6+vn(p.xz*1.9)*.4));
   vec2 q=vec2(abs(n.x)>.6?p.z:p.x,p.y); float s=mix(.8,1.07,vn(vec2(q.x*3.3,q.y*.4))*.5+vn(q*.8)*.5); if(zt>7.) s*=mix(.72,1.,smoothstep(-.2,1.1,p.y));
@@ -134,7 +134,7 @@ vec3 slit(vec3 p, vec3 n){
   function surface(w, H, C, str) { const n = cv(w, w, g => { const d = g.createImageData(w, w); for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, a = (H[y * w + (x + 1) % w] - H[y * w + (x + w - 1) % w]) * str, b = (H[((y + 1) % w) * w + x] - H[((y + w - 1) % w) * w + x]) * str, l = Math.hypot(a, b, 1); d.data[i] = 127.5 - a / l * 127; d.data[i + 1] = 127.5 + b / l * 127; d.data[i + 2] = 127.5 + 127 / l; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); });
     const c = cv(w, w, g => { const d = g.createImageData(w, w), D = d.data; for (let i = 0, k = 0; i < w * w; i++, k += 4) { const q = C(i % w, i / w | 0, H[i]); D[k] = q[0]; D[k + 1] = q[1]; D[k + 2] = q[2]; D[k + 3] = 255; } g.putImageData(d, 0, 0); }); return { map: wrap(c, 1), normalMap: wrap(n) }; }
   function tiles(rgb, grout, nx, ny, vary, stag, moln = .7) { const w = 512, N = noise(w, [4, 9, 40]), H = new Float32Array(w * w), id = new Int32Array(w * w), tn = Array.from({ length: 400 }, () => [rn() - .5, rn() - .5, rn() - .5]);
-    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const sy = w / ny, sx = w / nx, r = y / sy | 0, u = (x + (stag && r % 2 ? sx / 2 : 0)) % w, c = u / sx | 0, fx = u - c * sx, fy = y - r * sy, e = Math.min(fx, sx - 1 - fx, fy, sy - 1 - fy), t = tn[(r * nx + c) % 400]; id[y * w + x] = e < 1.5 ? -1 : r * nx + c; H[y * w + x] = Math.min(1, Math.max(0, (e - .5) / 4)) * 1.6 + (t[0] * fx / sx + t[1] * fy / sy) * .9 + N[y * w + x] * .5; }
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const sy = w / ny, sx = w / nx, r = y / sy | 0, u = (x + (stag && r % 2 ? sx / 2 : 0)) % w, c = u / sx | 0, fx = u - c * sx, fy = y - r * sy, e = Math.min(fx, sx - 1 - fx, fy, sy - 1 - fy), t = tn[(r * nx + c) % 400]; id[y * w + x] = e < 1.5 ? -1 : r * nx + c; H[y * w + x] = Math.min(1, Math.max(0, (e - .5) / 4)) * (moln < .4 ? .55 : 1.6) + (t[0] * fx / sx + t[1] * fy / sy) * .9 + N[y * w + x] * (moln < .4 ? .08 : .5); }
     return surface(w, H, (x, y) => { const i = y * w + x, g = id[i] < 0, b = g ? grout : rgb, v = g ? 0 : tn[id[i] % 400][2] * vary + N[i] * vary * moln; return b.map(q => q + v); }, .8); }
   function rough(rgb, vary, oct, str, speck) { const w = 512, N = noise(w, oct); return surface(w, N, (x, y, h) => { const v = h * vary + (speck ? (rn() - .5) * speck : 0); return rgb.map(q => Math.max(0, Math.min(255, q + v))); }, str); }
   // Omgivning som speglas i blanka ytor
