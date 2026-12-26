@@ -24,6 +24,7 @@ const POANG = (() => {
   function ge(typ) { const [v, namn] = TRICK[typ], i = at_(P.x), k = typ + i, n = gjort[k] = (gjort[k] || 0) + 1; // samma trick på samma station ger mindre för varje gång
     if (t > 0 && typ !== senast) x = Math.min(MAX, x + 1); senast = typ; t = TID; tric++; basta = Math.max(basta, x); const q = Math.max(5, Math.round(v / n / 5) * 5) * x; p += q; ps.textContent = num(p) + ' p'; pt.textContent = namn + ' +' + num(q); pt.className = 'pa'; pt.t = 2; visa();
     if (ac && !mute) tone(fBus, 'triangle', 523 * 2 ** ([0, 2, 4, 7, 9][x - 1] / 12), ac.currentTime, .12, .12); }
+  const bonus = (v, namn) => { TRICK['b' + namn] = [v, namn]; ge('b' + namn); };
   const visa = () => { const h = x < 2 || t <= 0; if (pk.hidden !== h) pk.hidden = h; const s = 'Kombo ×' + x; if (pkt.textContent !== s) pkt.textContent = s; };
   function steg(dt) { if (state !== 'play') return; const smet = P.smet || 0, nu = { hopp: P.jumped, smet, glid: P.glid ? 1 : 0, bank: P.over === 2 ? 1 : 0, sett: P.sett.size, hitte: P.hitte || 0 };
     if (f) { if (nu.smet > f.smet) ge('smet'); else if (nu.hopp > f.hopp) ge('hopp'); if (nu.glid && !f.glid) ge('glid'); if (nu.bank && !f.bank) ge('bank'); if (nu.sett > f.sett) ge('station'); if (nu.hitte > f.hitte) ge('snall'); } f = nu;
@@ -37,6 +38,6 @@ const POANG = (() => {
     const ny = { p: tot, n: namn, s: P.far, k: basta, d: Date.now() }; let R = [...L, ny].sort((a, b) => b.p - a.p || a.d - b.d); const plats = R.indexOf(ny); R = R.slice(0, 10); if (tot > 0) skriv(R); sekt.textContent = ''; if (!tot && !L.length) { rekord(); return; } sekt.append(nod('h2', '', 'Topplista')); const ol = nod('ol'); sekt.append(ol);
     const rad = (r, i) => { const li = nod('li'), m = nod('span'); li.append(nod('b', '', i + 1), m, nod('b', '', num(r.p))); if (r === ny && tot > 0) { li.className = 'du'; if (i < 10) { const e = nod('input'); e.maxLength = 12; e.value = namn; e.placeholder = 'Skriv ditt namn'; e.setAttribute('aria-label', 'Ditt namn på topplistan'); e.autocomplete = 'off'; e.enterKeyHint = 'done'; for (const h of ['keydown', 'keyup']) e.addEventListener(h, q => { q.stopPropagation(); if (q.key === 'Enter') e.blur(); }); e.oninput = () => { ny.n = e.value.trim(); skriv(R); try { localStorage.setItem('plankaren-namn', ny.n); } catch (_) {} }; m.append(e); } else m.append('Du'); } else { m.append(r.n || 'Utan namn', nod('small', '', r.s + (r.s === 1 ? ' station' : ' stationer'))); } ol.append(li); };
     R.slice(0, 5).forEach(rad); if (plats > 4 && tot > 0) rad(ny, plats); rekord(); }
-  nolla(); rekord(); return { steg, slut, nolla, ge, las, get p() { return p; }, get x() { return x; }, get t() { return t; } };
+  nolla(); rekord(); return { steg, slut, nolla, ge, bonus, las, get p() { return p; }, get x() { return x; }, get t() { return t; } };
 })();
 globalThis.POANG_ = POANG;

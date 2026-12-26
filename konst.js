@@ -214,4 +214,5 @@ for (const o of ST) for (const s of [-1, 1]) [0, 1].forEach(i => vending(o - 24.
     W.box('steel', ...l(0, .06), H + .55, H + 2.35, 4.35, 6.25, 0xaab1b3); W.sign(aff(3), x - d * .07, H + 1.45, 4.85, .86, 1.62, f); W.sign(aff(5), x - d * .07, H + 1.45, 5.75, .86, 1.62, f); }
 })();
 
+for (const [a, b, y0, y1, p, q] of TAKHAL) W.hal(['putstak'], a + Math.sign(b - a) * .2, b, y0, y1, p + .01, q - .01);
 W.skiva([[326, 514], [1118, 1282], [1532, 1866], [2196, 2404]]).build(scene, 48);

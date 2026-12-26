@@ -53,7 +53,7 @@ const HAND = (() => {
     // boan: tjock och luddig, över ryggen och ner längs sidorna
     { const c = new T.CatmullRomCurve3([[-.47, .6, -.2], [-.41, .88, -.14], [-.31, 1.1, -.06], [-.24, 1.24, .1], [0, 1.2, .2], [.24, 1.24, .1], [.31, 1.1, -.06], [.42, .88, -.13], [.45, .68, -.2]].map(p => new T.Vector3(...p))), L = GFX.TEL ? 110 : 160, S = c.getSpacedPoints(L), F = c.computeFrenetFrames(L, false); K.push(tyg(14, L, (a, v) => { const k = Math.round(v * L), sl = Math.abs(Math.sin(k * 12.9898 + Math.round(a * 2.23) % 14 * 78.233) * 43758.5453) % 1, r = .026 + .026 * sl, e = k === 0 || k === L ? .2 : 1, n = F.normals[k], b = F.binormals[k], p = S[k]; return [p.x + (n.x * Math.cos(a) + b.x * Math.sin(a)) * r * e, p.y + (n.y * Math.cos(a) + b.y * Math.sin(a)) * r * e, p.z + (n.z * Math.cos(a) + b.z * Math.sin(a)) * r * e]; }, (a, v) => Math.sin(Math.round(v * L) * 5.7 + a * 9) > .1 ? '#a81c56' : '#74103c')); }
     for (const g of K) { const q = new T.Mesh(g, m); q.castShadow = false; h.G.add(q); } const br = new T.Mesh(new T.SphereGeometry(.02, 10, 8), GFX.mat({ color: 0xd9a84a, roughness: .35, metalness: .6 })); br.scale.set(1.3, 1, .5); br.position.set(0, hals - .1, -.163); h.G.add(br); }
-  let BARN = null; async function barnSena() { if (GFX.TEL) await BF.mjukt('klanning'); BARN = BF.skapa('klanning'); BARN.G.scale.setScalar(.74); BARN.G.visible = false; klanning(BARN); scene.add(BARN.G); PLANK.jagare(); PLANK.LOP.barnet = BARN; }
+  let BARN = null; async function barnSena() { PLANK.jagare(); }
 
   // ---- Vad som händer på den här resan
   let plan = {}, forra = '', demo = null, match = null, stopp = null, trasig = null, bors = null, takt = 1, t = 0;
