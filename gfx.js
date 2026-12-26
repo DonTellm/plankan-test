@@ -219,7 +219,7 @@ vec3 slit(vec3 p, vec3 n){
       if (!SS) { const ny = () => { const r = new T.WebGLRenderTarget(SB * 3, SB * 2, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, stencilBuffer: false }); r.depthTexture = new T.DepthTexture(SB * 3, SB * 2, T.UnsignedIntType); return r; }; SS = ny(); SD = ny(); u.tS.value = SS.depthTexture; u.tR.value = SD.depthTexture; }
       if (koll-- <= 0) { leta(); koll = 90; }
       const ly = ox === 0 ? 5.1 : ox === 1700 ? 4.4 : 4.05, lz = ox === 0 ? 2.5 : ox === 1700 ? 2.3 : 2.95; cam.getWorldDirection(riktn); const fx_ = Math.max(ox - 66, Math.min(ox + 66, C.x + riktn.x * 4.5)), k0 = Math.round((fx_ - ox + 66.8) / 6);
-      const ac = ren.autoClear; ren.autoClear = true; scS.environment = scD.environment = scene.environment; SK.value = 1; let gjord = 0;
+      const ac = ren.autoClear; ren.autoClear = true; scS.environment = scD.environment = scene.environment; scS.fog = scD.fog = scene.fog; SK.value = 1; let gjord = 0;
       for (let d = -1; d < 2; d++) for (let s = 0; s < 2; s++) { const k = k0 + d, l = lampor[((k % 3) + 3) % 3 + s * 3], x = ox - 66.8 + 6 * k, id = ox + '/' + k + '/' + mz; l.p.set(x, ly - .16, mz + (s ? lz : -lz), l.id === id ? Math.min(1, Math.max(0, (9 - Math.abs(x - fx_)) / 4)) : 0);
         if (l.id !== id && gjord < 2) { gjord++; l.id = id; const c = l.cam; c.position.set(x, l.p.y, l.p.z); c.up.set(1, 0, 0); c.lookAt(x, 0, mz + (l.p.z - mz) * .7); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert(); l.m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); scS.children = statiska; ruta(SS, l, scS); l.p.w = Math.min(1, Math.max(0, (9 - Math.abs(x - fx_)) / 4)); l.ny = 1; } }
       const nara = []; for (const g of rorliga) if (g.visible && Math.abs(g.position.x - fx_) < 10) nara.push(g); scD.children = nara; tur++;
@@ -234,7 +234,16 @@ vec3 slit(vec3 p, vec3 n){
       k.tC.value = A.texture; k.tA.value = ao.texture; k.tB.value = b2.texture; k.tD.value = A.depthTexture; k.fy.value = floorY; k.ref.value = ref; k.qq.value = q;
       if (q > 1 && !api.utanMjuk) { run(mC, C0); const t = mT.uniforms; if (forr.distanceToSquared(cam.position) > 2) nyH = 1; forr.copy(cam.position); t.tC.value = C0.texture; t.tH.value = H0.texture; t.tD.value = A.depthTexture; t.PV.value.copy(PVf); t.ny.value = nyH; run(mT, H1); mU.uniforms.tC.value = H1.texture; run(mU, null); const x = H0; H0 = H1; H1 = x; PVf.copy(PVn); nyH = 0; pe[8] = j8; pe[9] = j9; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }
       else { run(mC, null); pe[8] = j8; pe[9] = j9; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); } api.calls = c; api.tris = tr; }
-    const api = { size, draw, glom() { for (const l of lampor) l.id = ''; koll = 0; }, get q() { return q; }, set q(v) { q = v; size(); } }; return api;
+    // Det som ska byggas i förväg: spelets ytor så som de ritas just nu, och efterbehandlingens steg
+    function program(mat, reserv) { const lag = q < 0 || reserv, till = (rt, ton) => { ren.setRenderTarget(rt); if (ton && !TEL) ren.toneMapping = T.ACESFilmicToneMapping; ren.compile(scene, cam); if (ton && !TEL) ren.toneMapping = T.NoToneMapping; }; till(lag ? null : A, lag);
+      if (!reserv) scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) mat.add(m); }); const steg = TEL ? [] : reserv ? [[mC, null]] : [[mAO, ao], [mB, b1], [mC, b1], [mT, b1], [mU, null]]; for (const [m, rt] of steg) { qm.material = m; ren.setRenderTarget(rt); ren.compile(sc, oc); if (!reserv) mat.add(m); } ren.setRenderTarget(null); }
+    const api = { program, size, draw, glom() { for (const l of lampor) l.id = ''; koll = 0; }, get q() { return q; }, set q(v) { q = v; size(); } }; return api;
   }
-  return { PR, TEL, mat, tiles, rough, env, post, mats, wrap, cv, boj, SVANG };
+  // Bygger grafikprogrammen på flera trådar utan att låsa sidan. På Windows tar varje program lång tid att översätta, och ett i taget fick webbläsaren att tro att sidan hängt sig
+  async function bygg(ren, kor, visa) { const g = ren.getContext(), ext = g.getExtension('KHR_parallel_shader_compile'); if (!ext) return 0; const fraga = g.getProgramParameter.bind(g), vila = ms => new Promise(r => setTimeout(r, ms)), fore = new Set(ren.info.programs), mat = new Set();
+    g.getProgramParameter = (p, k) => k === g.ACTIVE_UNIFORMS ? 0 : fraga(p, k); try { kor(mat); for (const p of ren.info.programs) if (!fore.has(p)) p.getUniforms(); } finally { delete g.getProgramParameter; }
+    const nya = ren.info.programs.filter(p => !fore.has(p)), t0 = performance.now(); let kvar = nya; while (kvar.length && !g.isContextLost()) { kvar = kvar.filter(p => !fraga(p.program, ext.COMPLETION_STATUS_KHR)); if (visa) visa(nya.length - kvar.length, nya.length); if (kvar.length) await vila(performance.now() - t0 < 1500 ? 16 : 100); }
+    let t = performance.now(); for (const p of nya) { const a = p.getUniforms(), b = new a.constructor(g, p.program); a.seq = b.seq; a.map = b.map; p.usedTimes++; if (performance.now() - t > 12) { await vila(0); t = performance.now(); } }
+    for (const m of mat) m.dispose(); return nya.length; }
+  return { bygg, PR, TEL, mat, tiles, rough, env, post, mats, wrap, cv, boj, SVANG };
 })();
