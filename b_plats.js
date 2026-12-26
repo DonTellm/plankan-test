@@ -14,6 +14,9 @@ for (const b of BAND) {
   walls.push({ x0: b.x - 3.6, x1: b.x + 4.95, y0: 0, y1: 1.7, z0: b.z - .75, z1: b.z + 1.05, cam: 2, band: 1 });
 }
 
+// Ta Satti spelar mitt i biljetthallen på T-Centralen, en bit utanför spärrarna
+const SATTIPLATS = (() => { const s = sites.find(q => q.ox === ST[3] && q.dir < 0), X = s.X(s.gu + 8), Y = s.H, Z = -.4; walls.push({ x0: X - .75, x1: X + 1.4, y0: Y, y1: Y + 1.9, z0: Z - 2.15, z1: Z + 2.15, cam: 2 }); return { X, Y, Z }; })();
+
 // Bilen på Slussen får samma fria yta som banden
 { const x0 = ST[5] - 1.4, x1 = ST[5] + 4.4; for (const m of W.people.slice()) if (Math.abs(m.position.y) < 1 && m.position.x > x0 && m.position.x < x1 && Math.abs(m.position.z) < 3.2) { const p = m.position; W.people.splice(W.people.indexOf(m), 1); FLYTTADE.push([m.position.x, m.position.z]); scene.remove(m); for (const w of walls) if (w.cam === 2 && w.x0 < p.x && w.x1 > p.x && w.z0 < p.z && w.z1 > p.z && Math.abs(w.y0 - p.y) < 1) w.off = true; }
   walls.push({ x0: ST[5] - .86, x1: ST[5] + 3.86, y0: 0, y1: 1.56, z0: -.93, z1: .93 }); arts.push({ x: ST[5] + 1, y: 0, z: -2, txt: 'Installation: Bilsnack. Öppna dörren och sätt dig i baksätet.' }); }

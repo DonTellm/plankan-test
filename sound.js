@@ -1,8 +1,8 @@
 // Allt ljud: riktiga utrop, varningar och riktiga stationsljud. Den enda musiken är banden på perrongerna (broncos.js).
-let ac, bilBus, world_, mute = false, out, aBus, vBus, fBus, paBus; const BUF = {}, NOW = {}, SLOG = [];
+let ac, musBus, bilBus, world_, mute = false, out, aBus, vBus, fBus, paBus; const BUF = {}, NOW = {}, SLOG = [];
 let S = {}, HOG = [];
 function setupAudio(c) {
-  ac = c; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; out = ac.createGain(); world_ = { f: ac.createBiquadFilter(), g: ac.createGain() }; world_.f.type = 'lowpass'; world_.f.frequency.value = 20000; out.connect(world_.f); world_.f.connect(world_.g); world_.g.connect(comp); bilBus = ac.createGain(); bilBus.connect(comp); comp.connect(ac.destination);
+  ac = c; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; out = ac.createGain(); world_ = { f: ac.createBiquadFilter(), g: ac.createGain() }; world_.f.type = 'lowpass'; world_.f.frequency.value = 20000; out.connect(world_.f); musBus = ac.createGain(); musBus.connect(world_.f); /* banden går förbi miljöljudets nivå, så att miljön kan sänkas nära scenen */ world_.f.connect(world_.g); world_.g.connect(comp); bilBus = ac.createGain(); bilBus.connect(comp); comp.connect(ac.destination);
   const g = v => { const n = ac.createGain(); n.gain.value = v; n.connect(out); return n; }; aBus = g(1); fBus = g(.8); vBus = g(1.1);
   // högtalarna på stationen: smalare klang och ett kort eko
   paBus = ac.createGain(); const hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), d = ac.createDelay(.5), fb = ac.createGain(), w = ac.createGain(); hp.type = 'highpass'; hp.frequency.value = 320; lp.type = 'lowpass'; lp.frequency.value = 4200; d.delayTime.value = .11; fb.gain.value = .28; w.gain.value = .3;
