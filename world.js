@@ -10,7 +10,7 @@ const scene = new T.Scene(); scene.background = new T.Color(0x05080a); scene.fog
 function tex(w, h, draw, sm) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
-  if (!sm) t.wrapS = t.wrapT = T.RepeatWrapping; if (!TYP.klar && draw.toString().includes('Familjen')) TYP.ko.push(() => { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; }); return t;
+  if (!sm) t.wrapS = t.wrapT = T.RepeatWrapping; if (!TYP.klar && draw.toString().includes('Familjen')) TYP.ko.push(() => { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.clearRect(0, 0, w, h); draw(g, w, h); t.image = c; t.needsUpdate = true; }); return t;
 }
 const TYP = { klar: false, ko: [] }; { const kl = () => { if (TYP.klar) return; TYP.klar = true; TYP.ko.forEach(f => f()); TYP.ko = []; }; if (document.fonts) Promise.all(['500', '700', 'italic 600'].map(v => document.fonts.load(v + ' 40px "Familjen Grotesk"', 'Åäö»123'))).then(kl, kl); else TYP.klar = true; }
 const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77);
@@ -155,7 +155,7 @@ const PF = 'Familjen Grotesk,Arial', posters = (() => { const W0 = 512, H0 = 717
 
 // BRONCOS: skivans riktiga omslag, oförändrat, på en helt svart affisch. Hänger på vissa platser mellan de andra
 const OMSL = new Image(), OMSL_ = []; OMSL.onload = () => OMSL_.forEach(f => f()); OMSL.src = GFX.TEL ? 's_omslag.webp' : 'b_omslag.jpg';
-M.broncos = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 1434; const g = c.getContext('2d'), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; const rita = () => { g.fillStyle = '#060607'; g.fillRect(0, 0, 1024, 1434); if (OMSL.complete && OMSL.naturalWidth) g.drawImage(OMSL, 42, 247, 940, 940); t.needsUpdate = true; }; rita(); OMSL_.push(rita); return GFX.mat({ map: t, roughness: .38 }); })(); TS.broncos = 1;
+M.broncos = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 1434; const g = c.getContext('2d'), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; const rita = () => { g.fillStyle = '#060607'; g.fillRect(0, 0, 1024, 1434); if (OMSL.complete && OMSL.naturalWidth) g.drawImage(OMSL, 42, 247, 940, 940); t.image = c; t.needsUpdate = true; }; rita(); OMSL_.push(rita); return GFX.mat({ map: t, roughness: .38 }); })(); TS.broncos = 1;
 let affN = 0, affR = 0; const aff = i => ++affN % 5 === 2 ? 'broncos' : posters[affR++ % posters.length];
 const wall = (x0, x1, y0, y1, z0, z1, cam) => walls.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1), cam });
 const floor = (x0, x1, z0, z1, y0, y1 = y0, v = 0) => { if (x0 > x1) { [x0, x1] = [x1, x0]; [y0, y1] = [y1, y0]; } const f = { x0, x1, z0, z1, y0, y1, v }; floors.push(f); return f; };
