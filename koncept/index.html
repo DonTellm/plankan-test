@@ -16,19 +16,19 @@ function storlek(){const w=innerWidth,h=innerHeight;R.setSize(w,h);R.getDrawingB
 addEventListener('resize',storlek);
 let bin, man, kvar=0, klara=0;
 const TL=new THREE.TextureLoader();
-function tex(u){kvar++;return new Promise((ja,nej)=>TL.load(u,t=>{t.anisotropy=4;klara++;document.getElementById('proc').textContent=Math.round(klara/kvar*100)+' %';ja(t)},undefined,()=>nej(new Error(u))));}
+function tex(u){kvar++;return new Promise((ja,nej)=>TL.load(u+'?2',t=>{t.anisotropy=4;klara++;document.getElementById('proc').textContent=Math.round(klara/kvar*100)+' %';ja(t)},undefined,()=>nej(new Error(u))));}
 const I16=a=>new Int16Array(bin,a[0],a[1]), U16=a=>new Uint16Array(bin,a[0],a[1]), U32=a=>new Uint32Array(bin,a[0],a[1]);
 // figurer: två rutor blandas i grafikkortet
-const VS=`attribute vec3 p2; uniform float m; varying vec2 v; void main(){v=uv; vec3 p=mix(position,p2,m)*.002; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
+const VS=`attribute vec3 p2,p3; uniform float m,w; varying vec2 v; void main(){v=uv; vec3 p=mix(mix(position,p2,m),p3,w)*.002; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
 const FS=`uniform sampler2D map; uniform float alfa; varying vec2 v; void main(){vec4 c=texture2D(map,v); if(alfa>.5&&c.a<.32)discard; gl_FragColor=vec4(c.rgb,1.);}`;
 async function figur(d){
   const t=await tex(d.tex); const g=new THREE.BufferGeometry(); const rutor=d.rutor.map(r=>new THREE.BufferAttribute(I16(r),3));
-  g.setAttribute('position',rutor[0]); g.setAttribute('p2',rutor[1%rutor.length]); g.setAttribute('uv',new THREE.BufferAttribute(U16(d.uv),2,true)); g.setIndex(new THREE.BufferAttribute(U32(d.i),1));
-  const mat=new THREE.ShaderMaterial({uniforms:{map:{value:t},m:{value:0},alfa:{value:d.alfa===0?0:1}},vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide});
+  const vila=(d.vila||[]).map(r=>new THREE.BufferAttribute(I16(r),3));
+  g.setAttribute('position',rutor[0]); g.setAttribute('p2',rutor[1%rutor.length]); g.setAttribute('p3',vila[0]||rutor[0]); g.setAttribute('uv',new THREE.BufferAttribute(U16(d.uv),2,true)); g.setIndex(new THREE.BufferAttribute(U32(d.i),1));
+  const mat=new THREE.ShaderMaterial({uniforms:{map:{value:t},m:{value:0},w:{value:0},alfa:{value:d.alfa===0?0:1}},vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide});
   const mesh=new THREE.Mesh(g,mat); mesh.frustumCulled=false;
-  const botten=d.rutor.map(r=>{const a=I16(r);let m=32767;for(let i=1;i<a.length;i+=3)if(a[i]<m)m=a[i];return m*.002;});
-  return {mesh,rutor,botten,sta(){const n=rutor.length,h=n>>1; g.setAttribute('position',rutor[0]); g.setAttribute('p2',rutor[h]); mat.uniforms.m.value=.5;
-    if(this.sy===undefined){const a=I16(d.rutor[0]),c=I16(d.rutor[h]);let m=1e9;for(let i=1;i<a.length;i+=3)m=Math.min(m,a[i]+c[i]);this.sy=m*.001;} return this.sy;},satt(fas){const n=rutor.length,x=((fas%n)+n)%n,i=x|0; g.setAttribute('position',rutor[i]); g.setAttribute('p2',rutor[(i+1)%n]); mat.uniforms.m.value=x-i; return botten[i]*(1-(x-i))+botten[(i+1)%n]*(x-i);}};
+  return {mesh,rutor,satt(fas,w,vf){const n=rutor.length,x=((fas%n)+n)%n,i=x|0; g.setAttribute('position',rutor[i]); g.setAttribute('p2',rutor[(i+1)%n]); mat.uniforms.m.value=x-i;
+    if(vila.length){g.setAttribute('p3',vila[(vf|0)%vila.length]); mat.uniforms.w.value=w||0;}}};
 }
 const figurer=[], gaende=[]; let spelare, golvMat;
 function korn(){ // terrazzons korn, ritas i webbläsaren
@@ -64,7 +64,7 @@ function skugga(f){ if(!skuggtex){const c=document.createElement('canvas');c.wid
   const s=new THREE.Mesh(new THREE.PlaneGeometry(.62,.55),new THREE.MeshBasicMaterial({map:skuggtex,transparent:true,depthWrite:false}));s.rotation.x=-Math.PI/2;f.mesh.add(s);f.skugga=s;}
 async function start(){
   storlek();
-  man=await (await fetch('scen.json')).json(); bin=await (await fetch('scen.bin')).arrayBuffer();
+  man=await (await fetch('scen.json?2')).json(); bin=await (await fetch('scen.bin?2')).arrayBuffer();
   await Promise.all(man.miljo.map(async d=>{const t=await tex(d.tex);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(I16(d.p),3));g.setAttribute('uv',new THREE.BufferAttribute(U16(d.uv),2,true));g.setIndex(new THREE.BufferAttribute(U32(d.i),1));
     const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));m.scale.setScalar(.002);m.frustumCulled=false;varld.add(m);}));
   const gt=await tex(man.golv.tex); varld.add(golv(man.golv,gt)); glod();
@@ -91,28 +91,31 @@ const stolpar=[[-3.45,12,.75],[3.25,9.3,.75],[-2.6,20,.7],[-4.6,26,.7],[3.8,17,.
 function fri(x,y){ if(x<-4.6||x>4.6||y<1.2||y>36) return false; if(x<-2.9-0&&y>7.6&&y<13) return false;
   for(const [a,b,r] of stolpar) if(Math.hypot(x-a,y-b)<r) return false; for(const [a,b,c,d] of lador) if(x>a&&x<b&&y>c&&y<d) return false;
   for(const f of figurer){ if(f===spelare||f.d.roll==='ga') continue; if(Math.hypot(x-f.d.pos[0],y-f.d.pos[1])<.38) return false; } return true; }
-let forra=0, riktning=0, gangfas=0, tider=[], sen=0, fps=0, kamv=0;
+let fartNu=0, vilat=0, foljt=null, sikte=null, forra=0, riktning=0, gangfas=0, tider=[], sen=0, fps=0, kamv=0;
 function ruta(tid){
   requestAnimationFrame(ruta);
   const dt=Math.min((tid-forra)/1000||.016,.05); tider.push(tid-forra); forra=tid; if(tider.length>240)tider.shift();
   let ix=(tg.KeyD||0)-(tg.KeyA||0), iy=(tg.KeyW||tg.ArrowUp||0)-(tg.KeyS||tg.ArrowDown||0); svang+=((tg.ArrowLeft||0)-(tg.ArrowRight||0))*dt*2;
   if(joy){ix=joy.dx;iy=-joy.dy;}
   for(const p of (navigator.getGamepads?navigator.getGamepads():[])) if(p){ if(Math.hypot(p.axes[0],p.axes[1])>.18){ix=p.axes[0];iy=-p.axes[1];} if(Math.abs(p.axes[2]||0)>.18) svang-=p.axes[2]*dt*2.4; }
-  const l=Math.min(Math.hypot(ix,iy),1), m=spelare.mesh.position;
-  // kameran tittar mot kamv (0 = in i hallen)
+  const l=Math.min(Math.hypot(ix,iy),1), m=spelare.mesh.position, G=spelare.d;
   kamv+=svang; svang=0;
-  if(l>.05){ const a=kamv+Math.atan2(-ix,iy); riktning=a; const v=1.7*l*dt, dx=-Math.sin(a)*v, dy=Math.cos(a)*v;
-    let x=m.x, y=-m.z; if(fri(x+dx,y))x+=dx; if(fri(x,y+dy))y+=dy; m.x=x; m.z=-y; gangfas+=dt*l*spelare.rutor.length*.95;
-    let mal=a+Math.PI, d=Math.atan2(Math.sin(mal-spelare.mesh.rotation.y),Math.cos(mal-spelare.mesh.rotation.y)); spelare.mesh.rotation.y+=d*Math.min(1,dt*10);
-  }
-  if(l>.05){ m.y=-spelare.satt(gangfas); if(spelare.extra)spelare.extra.satt(gangfas);} else { m.y=-spelare.sta(); if(spelare.extra)spelare.extra.sta(); }
+  let vill=0;
+  if(l>.12){ const a=kamv+Math.atan2(-ix,iy), mal=a+Math.PI, y0=spelare.mesh.rotation.y, d=Math.atan2(Math.sin(mal-y0),Math.cos(mal-y0));
+    spelare.mesh.rotation.y=y0+Math.max(-6.5*dt,Math.min(6.5*dt,d*Math.min(1,dt*9)));
+    vill=G.fart*Math.min(1.15,.45+l*.7)*Math.max(.25,Math.cos(Math.min(Math.abs(d),1.5))); }
+  fartNu+=(vill-fartNu)*Math.min(1,dt*(vill>fartNu?4.5:7));
+  if(fartNu>.02){ const h_=spelare.mesh.rotation.y, dx=Math.sin(h_)*fartNu*dt, dy=-Math.cos(h_)*fartNu*dt; let x=m.x,y=-m.z; if(fri(x+dx,y))x+=dx; if(fri(x,y+dy))y+=dy;
+    const flytt=Math.hypot(x-m.x,y+m.z); m.x=x; m.z=-y; gangfas+=flytt/(G.fart*G.T)*spelare.rutor.length; }
+  const vikt=1-Math.min(1,fartNu/(G.fart*.5)); vilat+=dt;
+  spelare.satt(gangfas,vikt,vilat*1.3); if(spelare.extra) spelare.extra.satt(gangfas,vikt,vilat*1.3);
   for(const f of figurer){ if(f===spelare) continue;
-    if(f.d.roll==='ga'){ const p=f.mesh.position, a=f.mesh.rotation.y; let dx=Math.sin(a)*f.fart*dt, dz=Math.cos(a)*f.fart*dt; if(Math.hypot(p.x+dx*25-m.x,p.z+dz*25-m.z)>.6){p.x+=dx;p.z+=dz; f.fas+=dt*f.fart*f.rutor.length*.8;}
-        if(p.z<-34||p.z>-10||Math.abs(p.x)>3.6){f.mesh.rotation.y=Math.atan2(-p.x*.06,p.z<-22?1:-1);} p.y=-f.satt(f.fas); }
+    if(f.d.roll==='ga'){ f.fart=f.d.fart; const p=f.mesh.position, a=f.mesh.rotation.y; let dx=Math.sin(a)*f.fart*dt, dz=Math.cos(a)*f.fart*dt; if(Math.hypot(p.x+dx*25-m.x,p.z+dz*25-m.z)>.6){p.x+=dx;p.z+=dz; f.fas+=dt/f.d.T*f.rutor.length;}
+        if(p.z<-34||p.z>-10||Math.abs(p.x)>3.6){f.mesh.rotation.y=Math.atan2(-p.x*.06,p.z<-22?1:-1);} f.satt(f.fas); }
     else { const tempo={dans:5.2,klapp:8,spel:6,sang:3.4,sitt:1.6}[f.d.roll]||1.5; f.satt(f.fas+tid/1000*tempo); if(f.extra)f.extra.satt(f.fas+tid/1000*tempo); }
   }
   let cx=m.x+Math.sin(kamv)*3.75, cy=-m.z-Math.cos(kamv)*3.75; cx=Math.max(-4.3,Math.min(4.3,cx)); cy=Math.max(-.8,cy); if(cx<-3&&cy>7&&cy<13.4)cx=-3;
-  kam.position.set(cx,1.57,-cy); kam.lookAt(m.x,1.57,m.z);
+  if(!foljt){foljt=new V(cx,1.57,-cy);sikte=new V(m.x,1.57,m.z);} const k_=1-Math.exp(-dt*7); foljt.lerp(new V(cx,1.57,-cy),k_); sikte.lerp(new V(m.x,1.57,m.z),Math.min(1,k_*1.6)); kam.position.copy(foljt); kam.lookAt(sikte);
   for(const f of figurer) if(f.skugga) f.skugga.position.y=.006-f.mesh.position.y;
   // spegelbild i golvet
   if(!q.has('utanspegel')){ const g=varld.children.find(o=>o.material===golvMat); g.visible=false; varld.scale.y=-1; R.setRenderTarget(rt); R.render(scen,kam); R.setRenderTarget(null); varld.scale.y=1; g.visible=true; }
