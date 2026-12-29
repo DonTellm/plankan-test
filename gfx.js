@@ -40,7 +40,7 @@ vec3 scenljus(vec3 c, vec3 p, vec3 n){
   if(abs(p.y-uSc.y-1.8)<2.6&&abs(p.x-uSc.x)<16.){ a=vec3(clamp(p.x,uSc.x-4.5,uSc.x),uSc.y+3.2,clamp(p.z,uSc.z-1.8,uSc.z+1.8)); k=1.-smoothstep(6.,15.,length(p.xz-uSc.xz-vec2(-2.,0.))); vec3 b=vec3(clamp(p.x,uSc.x+2.6,uSc.x+5.2),uSc.y+3.1,clamp(p.z,12.4,15.2))-p; float bk=1.-smoothstep(2.5,8.5,length(p.xz-vec2(uSc.x+4.2,14.6))); if(bk>0.){ k*=1.-bk; float b2=dot(b,b); c+=bk*max(dot(n,b)/sqrt(b2+.01)*.75+.25,0.)/(b2*.13+.8)*(1.-.75*max(-n.y,0.))*vec3(1.05,.84,.6)*1.25; } }
   else if(abs(p.z)<7.4&&p.y>-1.3){ a=vec3(clamp(p.x,bx-4.5,bx+4.5),ly,-1.6); k=1.-smoothstep(8.,17.,abs(p.x-bx)); } else return c;
   if(k<=0.) return c; vec3 q=a-p; float d2=dot(q,q), w=max(dot(n,q)/sqrt(d2+.01)*.8+.2,0.)/(d2*(ly>5.?.075:.15)+.8)*(1.-.75*max(-n.y,0.)), r=.82+.18*cos((p.x-bx-1.5)*2.0944);
-  return c*mix(vec3(1.),vec3(.7,.65,.59),k)+k*w*r*vec3(1.05,.76,.47)*1.35; }
+  return c*mix(vec3(1.),vec3(.71,.69,.67),k)+k*w*r*vec3(1.02,.87,.68)*1.2; }
 vec3 pT=vec3(1.); vec4 pK=vec4(1.,1.,1.,0.);
 void profil(float x, bool dj, vec4 z, float up){
   if(dj){ float w=z.x+z.z+z.w+.001; pT=(z.x*vec3(1.03,.98,.92)+z.z*vec3(.93,.98,1.07)+z.w*vec3(.965,1.,1.03))/w; pK=vec4(z.x*vec3(1.65,.86,.4)+z.z*vec3(1.45,1.12,.28)+z.w*vec3(1.6,.68,.25),0.)/w; }
