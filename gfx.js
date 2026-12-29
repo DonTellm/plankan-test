@@ -37,7 +37,7 @@ vec3 hallton(vec3 p, vec3 n, float dag){ float c=karna(p.x), l=lampor(p.xz), tak
 uniform vec3 uSc;
 vec3 scenljus(vec3 c, vec3 p, vec3 n){
   float bx=p.x<210.?3.:p.x<610.?421.25:p.x<1000.?801.25:p.x<1450.?1201.25:p.x<2020.?1655.5:9999., ly=p.x<210.?5.4:3.35; vec3 a; float k;
-  if(abs(p.y-uSc.y-1.8)<2.6&&abs(p.x-uSc.x)<16.){ a=vec3(clamp(p.x,uSc.x-4.5,uSc.x),uSc.y+3.2,clamp(p.z,uSc.z-1.8,uSc.z+1.8)); k=1.-smoothstep(6.,15.,length(p.xz-uSc.xz-vec2(-2.,0.))); }
+  if(abs(p.y-uSc.y-1.8)<2.6&&abs(p.x-uSc.x)<16.){ a=vec3(clamp(p.x,uSc.x-4.5,uSc.x),uSc.y+3.2,clamp(p.z,uSc.z-1.8,uSc.z+1.8)); k=1.-smoothstep(6.,15.,length(p.xz-uSc.xz-vec2(-2.,0.))); vec3 b=vec3(clamp(p.x,uSc.x+2.6,uSc.x+5.2),uSc.y+3.1,clamp(p.z,12.4,15.2))-p; float bk=1.-smoothstep(2.5,8.5,length(p.xz-vec2(uSc.x+4.2,14.6))); if(bk>0.){ k*=1.-bk; float b2=dot(b,b); c+=bk*max(dot(n,b)/sqrt(b2+.01)*.75+.25,0.)/(b2*.13+.8)*(1.-.75*max(-n.y,0.))*vec3(1.05,.84,.6)*1.25; } }
   else if(abs(p.z)<7.4&&p.y>-1.3){ a=vec3(clamp(p.x,bx-4.5,bx+4.5),ly,-1.6); k=1.-smoothstep(8.,17.,abs(p.x-bx)); } else return c;
   if(k<=0.) return c; vec3 q=a-p; float d2=dot(q,q), w=max(dot(n,q)/sqrt(d2+.01)*.8+.2,0.)/(d2*(ly>5.?.075:.15)+.8)*(1.-.75*max(-n.y,0.)), r=.82+.18*cos((p.x-bx-1.5)*2.0944);
   return c*mix(vec3(1.),vec3(.7,.65,.59),k)+k*w*r*vec3(1.05,.76,.47)*1.35; }

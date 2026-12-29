@@ -1,6 +1,6 @@
 // Showen: artisterna drar med publiken. Alla på samma station följer samma ögonblick i låten: hoppa, klappa, vinka, peka och ropa tillbaka
 const SHOW = (() => {
-  const { arm, ax, mul, knyt, flat } = HUMAN, TAU = 6.28318, klm = (v, a, b) => Math.max(a, Math.min(b, v)), mj = (a, b, x) => { x = klm((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, frac = x => x - Math.floor(x), TYP = ['hopp', 'klapp', 'vinka', 'pek', 'mick'], L = {};
+  const { arm, ax, mul, knyt, flat, mjukhand } = HUMAN, TAU = 6.28318, klm = (v, a, b) => Math.max(a, Math.min(b, v)), mj = (a, b, x) => { x = klm((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, frac = x => x - Math.floor(x), TYP = ['hopp', 'klapp', 'vinka', 'pek', 'mick'], L = {};
   // Ett ögonblick är sexton slag: tolv med en rörelse, sedan dans eller mikrofonen ut mot publiken. Lugna delar får lugna rörelser
   function lage(i) { const S = SANG[i], T_ = BRON.TAKT[i], l = L[i] || (L[i] = {}); if (l.t === T_.t) return l; l.t = T_.t; const b = l.b = (T_.t - S.fas) * S.bpm / 60 * (S.bpm > 130 ? .5 : 1), nr = Math.floor(b / 16), p = b - nr * 16, D = l.D = BRON.driv(i), kvar = (T_.slut || S.langd) - T_.t, V = D < .55 ? ['vinka', 'pek', 'vinka'] : ['hopp', 'klapp', 'pek', 'hopp', 'vinka', 'klapp'], n = ((nr * 7 + i * 5) % V.length + V.length) % V.length; l.nr = nr;
     if (kvar < 5 || T_.t < 0) { l.typ = 'mick'; l.k = 1; l.slut = true; } else { l.slut = false; if (p < 12) { l.typ = V[n]; l.k = mj(0, 1.2, p) * (1 - mj(11, 12, p)); } else { l.typ = nr % 2 ? 'mick' : 'dans'; l.k = mj(12, 12.6, p) * (1 - mj(15.2, 16, p)); } if (T_.t < 3) l.k = 0; } return l; }
@@ -19,6 +19,7 @@ const SHOW = (() => {
     if (w.pek > .02) { arm(q, 0, [-.18 + .24 * Math.sin(t * .7), (1.4 + .05 * n) * kk, -.6], [-.7, -.65, .2], [.3 * Math.sin(t * .7), .1, -1], w.pek * v); }
     if (w.mick > .02 && sang) { arm(q, 1, [.13, 1.4 * kk, -.55], [.7, -.7, .1], [-.75, .25, -.5], w.mick * fri); arm(q, 0, [-.19, 1.6 * kk, -.03], [-.9, .1, -.4], [.3, .9, .1], w.mick * fri); }
     else if (w.mick > .02) arm(q, 0, [-.27, (1.82 + .05 * Math.sin(t * 7)) * kk, -.2], [-.6, -.25, -.7], [0, .95, -.1], w.mick * v);
+    mjukhand(q, 0);
     // mikrofonen följer med handen när den lämnar munnen
     const f = Math.max(w.mick, w.klapp) * fri; if (sang && a.mic && f > .02) { const h = q.w[HUMAN.HA[1]], e = a.mic.matrix.elements, u0 = [e[4], e[5], e[6]], m = w.mick > w.klapp, mal = m ? [-.12, .4, -.9] : [-.2, .95, -.15], u = u0.map((x, j) => x + (mal[j] - x) * f), l = Math.hypot(...u) || 1, g = m ? [-.6, .1, -.1] : [-.1, .8, -.3], gl = Math.hypot(...g), p0 = [e[12], e[13] - lyft, e[14]], p1 = h.map((x, j) => x + g[j] / gl * .07 + u[j] / l * .1), r = mj(0, .5, f); BRON.lagg(a.mic, [0, 1, 2].map(j => p0[j] + (p1[j] - p0[j]) * r + (j === 1 ? lyft : 0)), u.map(x => x / l), [0, .2, 1]); } }
 
@@ -32,12 +33,12 @@ const SHOW = (() => {
       { A(g * (.035 + .13 * op), hog ? 1.88 - .03 * op : 1.18 + .06 * st, hog ? -.24 : -.36, hog ? [g * .62, -.25, -.7] : [g * .5, -.85, .15], [-g * .12, hog ? .95 : .6, hog ? -.2 : -.75], w.klapp); if (w.klapp > .3 && m > .3) { flat(q, e, hog ? [-g * .12, .95, -.2] : [-g * .12, .6, -.75], [-g, 0, 0], .7 * w.klapp * m); knyt(q, e, .06); } }
       if (e === k % 2 || k % 3 === 0) { A(g * .22 + .18 * sv, hojd(1.92 - .05 * Math.abs(sv)), -.16, [g * .62, -.25, -.7], [.5 * sv - .15 * Math.cos(b * Math.PI / 2), .9, -.1], w.vinka); if (w.vinka > .3) knyt(q, e, .05); }
       if (e) A(.16, 1.46 + .05 * op, -.56, [.7, -.6, .2], [-.1, .2, -1], w.pek);
-      if (k % 4 === 3) A(g * (.04 + .1 * Math.abs(Math.sin(t * 9))), 1.26, -.32, [g * .75, -.6, .2], [-g * .15, .7, -.6], w.mick); else A(g * (.28 + .04 * Math.sin(t * 5 + e)), hojd(1.88 + .05 * Math.sin(t * 9 + e * 1.4)), -.2, [g * .58, -.3, -.72], [g * .1, .95, -.15], w.mick); } }
+      if (k % 4 === 3) A(g * (.04 + .1 * Math.abs(Math.sin(t * 9))), 1.26, -.32, [g * .75, -.6, .2], [-g * .15, .7, -.6], w.mick); else A(g * (.28 + .04 * Math.sin(t * 5 + e)), hojd(1.88 + .05 * Math.sin(t * 9 + e * 1.4)), -.2, [g * .58, -.3, -.72], [g * .1, .95, -.15], w.mick); mjukhand(q, e); } }
 
   // De längre bak rörs av grafikkortet, så att hela publiken dansar utan att spelet blir långsamt
   const U = { a: { value: new THREE.Vector4() }, b: { value: new THREE.Vector4() } }, F = { sw: null, k: 0 };
   const SK = { huvud: 'attribute float arm_; uniform vec4 uPa,uPb;\n', kropp: `
-  { float fh=fract(modelMatrix[3].x*1.7+modelMatrix[3].z*2.3), b=uPa.x+fh*.12-.06, st=.65+.7*fract(fh*7.3), y=position.y, am=abs(arm_), n=pow(.5+.5*cos(b*6.28318),1.5), s=sin(b*3.14159+(fh>.5?3.14159:0.)), D=uPa.y*st, f=fract(b);
+  { float fh=fract(modelMatrix[3].x*1.7+modelMatrix[3].z*2.3), b=uPa.x+fh*.12-.06, st=.65+.7*fract(fh*7.3), y=position.y, am=abs(arm_), sl=.24*smoothstep(.85,1.7,y)+.1*am, n=pow(.5+.5*cos((b-sl*.6)*6.28318),1.5), s=sin((b-sl)*3.14159+(fh>.5?3.14159:0.)), D=uPa.y*st, f=fract(b);
     float an=.17*s*D*smoothstep(.75,1.4,y), c=cos(an), si=sin(an); transformed.xz=mat2(c,-si,si,c)*transformed.xz;
     transformed.x+=.045*s*D*smoothstep(.08,.95,y)-.02*s*D*smoothstep(1.2,1.6,y); transformed.y-=.05*n*D*smoothstep(.1,.85,y); transformed.z-=.07*n*D*smoothstep(.12,.5,y)*(1.-smoothstep(.5,.95,y)); transformed.z-=.035*n*D*smoothstep(1.45,1.7,y);
     transformed.x+=sign(arm_)*am*(.05*(.5-.5*cos(b*6.28318))*(1.+uPa.z)-.02)+am*(.16*uPb.x*sin(b*1.5708)+.03*uPb.y*sin(uPb.z*11.+fh*20.)); transformed.y+=am*(.05*n*D+.06*uPa.w*(1.-n)+.05*uPb.y*sin(uPb.z*13.+fh*9.));
