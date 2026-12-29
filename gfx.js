@@ -1,3 +1,5 @@
+// Alla ritade bilder målas i vanligt minne. När webbläsaren målar dem på grafikkortet kan kopieringen gå fel, så att väggar och kläder får varandras bilder
+{ const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return t === '2d' ? g.call(this, t, Object.assign({ willReadFrequently: true }, o)) : g.call(this, t, o); }; }
 // Ljus, material och efterbehandling
 const GFX = (() => {
   // Svängarna: spelet räknar på raka stationer, men när bilden ritas böjs rummet i sidled runt kameran. Då följer perrong, spår, tåg och folk samma båge
@@ -19,7 +21,7 @@ vec2 boj(float x,vec2 c){ vec2 s; vec4 r; float cx=c.x,k=1.; if(cx<800.){ s=vec2
     S.project_vertex = S.project_vertex.replace(a, 'float bojX=(modelMatrix*mvPosition).x; ' + a + ' if(projectionMatrix[1][1]>.5) mvPosition.xyz+=viewMatrix[2].xyz*boj(bojX,-vec2(dot(viewMatrix[0].xyz,viewMatrix[3].xyz),dot(viewMatrix[1].xyz,viewMatrix[3].xyz))).x;'); }
   // Det som hamnar utanför bild sorteras bort efter var det ritas, inte var det räknas
   let bojC = null; { const F = THREE.Frustum.prototype, f0 = F.intersectsSphere, q = new THREE.Sphere(); F.intersectsSphere = function (s) { if (bojC === null) return f0.call(this, s); const x = s.center.x, r = s.radius, bx = bojC.x, by = bojC.y, m = boj(x, bx, by); if (r > 1e4) return true; q.center.copy(s.center); q.center.z += m; q.radius = r + Math.max(Math.abs(boj(x + r, bx, by) - m), Math.abs(boj(x - r, bx, by) - m)); return f0.call(this, q); }; }
-  const T = THREE, mats = [], SK = { value: 0 }, PR = { value: 1 }; // SK: 1 medan skuggkartorna ritas, då hoppas all ljusräkning över
+  const T = THREE, mats = [], SK = { value: 0 }, PR = { value: 1 }, SC = { value: new T.Vector3(0, -99, 0) }; // SK: 1 medan skuggkartorna ritas, då hoppas all ljusräkning över
   // Ljuset räknas ut per bildpunkt från var lamporna faktiskt sitter
   const LIGHT = `
 varying vec3 vWP; uniform float uPr;
@@ -31,6 +33,14 @@ float lampor(vec2 q){ float a=.5+.5*cos(q.x*1.5708)*cos(q.y*1.1); return a*a*a; 
 vec3 hallton(vec3 p, vec3 n, float dag){ float c=karna(p.x), l=lampor(p.xz), tak=max(-n.y,0.), golv=max(n.y,0.);
   float rm=p.x>210.&&p.x<610.?1.:.4, far=smoothstep(5.,17.,abs(p.x>1450.&&p.x<2020.?p.x-1789.:abs(p.x-(p.x<210.?0.:p.x<610.?420.:p.x<1000.?800.:p.x<1450.?1200.:2300.))-92.)); float e=mix(p.x>1000.&&p.x<1450.?.165:.14,.075,rm)+.015*golv+.015*abs(n.z)+(.03+.04*golv)*l+c*(mix(.46,.38,rm)+.2*golv+.12*abs(n.x)); e*=1.-tak*(mix(.7,.78,rm)-.1*l); e*=1.-far*mix(.08,.15,rm);
   return e*mix(mix(vec3(1.06,.98,.86),vec3(1.13,.97,.72),rm),vec3(.97,1.,1.01),c*.85)+dag*vec3(1.,.98,.95); }
+// Vid scenerna hänger varma lampor: en ljuspöl över artisten och publiken, och lugnare ljus runt om. uSc: Sattis plats i hallen
+uniform vec3 uSc;
+vec3 scenljus(vec3 c, vec3 p, vec3 n){
+  float bx=p.x<210.?3.:p.x<610.?421.25:p.x<1000.?801.25:p.x<1450.?1201.25:p.x<2020.?1655.5:9999., ly=p.x<210.?5.4:3.35; vec3 a; float k;
+  if(abs(p.y-uSc.y-1.8)<2.6&&abs(p.x-uSc.x)<16.){ a=vec3(clamp(p.x,uSc.x-4.5,uSc.x),uSc.y+3.2,clamp(p.z,uSc.z-1.8,uSc.z+1.8)); k=1.-smoothstep(6.,15.,length(p.xz-uSc.xz-vec2(-2.,0.))); }
+  else if(abs(p.z)<7.4&&p.y>-1.3){ a=vec3(clamp(p.x,bx-4.5,bx+4.5),ly,-1.6); k=1.-smoothstep(8.,17.,abs(p.x-bx)); } else return c;
+  if(k<=0.) return c; vec3 q=a-p; float d2=dot(q,q), w=max(dot(n,q)/sqrt(d2+.01)*.8+.2,0.)/(d2*(ly>5.?.075:.15)+.8)*(1.-.75*max(-n.y,0.)), r=.82+.18*cos((p.x-bx-1.5)*2.0944);
+  return c*mix(vec3(1.),vec3(.7,.65,.59),k)+k*w*r*vec3(1.05,.76,.47)*1.35; }
 vec3 pT=vec3(1.); vec4 pK=vec4(1.,1.,1.,0.);
 void profil(float x, bool dj, vec4 z, float up){
   if(dj){ float w=z.x+z.z+z.w+.001; pT=(z.x*vec3(1.03,.98,.92)+z.z*vec3(.93,.98,1.07)+z.w*vec3(.965,1.,1.03))/w; pK=vec4(z.x*vec3(1.65,.86,.4)+z.z*vec3(1.45,1.12,.28)+z.w*vec3(1.6,.68,.25),0.)/w; }
@@ -128,11 +138,11 @@ vec3 slit(vec3 p, vec3 n){
     S.tonemapping_pars_fragment = S.tonemapping_pars_fragment.replace(a, 'vec3 CustomToneMapping( vec3 x ){ x*=.93; vec3 c=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); c=mix(c,c*c*(3.-2.*c),.2); float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g),c,1.16); c*=mix(vec3(.955,.99,1.05),vec3(1.025,1.,.965),smoothstep(.02,.6,g)); return clamp(c,0.,1.); }');
     S.tonemapping_fragment = S.fog_fragment + '\n' + S.tonemapping_fragment; S.fog_fragment = ''; }
   function mat(o) { o = Object.assign({}, o); const ns = o.ns || 1, folk = o.folk; delete o.ns; delete o.folk; const m = new T.MeshStandardMaterial(Object.assign({ roughness: .7, metalness: 0, side: T.DoubleSide }, o)); if (m.normalMap) m.normalScale.set(ns, ns);
-    m.onBeforeCompile = s => { s.uniforms.uSk = SK; s.uniforms.uPr = PR; if (BRUS) s.uniforms.uBr = BRUS; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec4 vVP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz; vVP=vec4(vWP-modelMatrix[3].xyz,step(1.,abs(modelMatrix[3].x)+abs(modelMatrix[3].z)));');
+    m.onBeforeCompile = s => { s.uniforms.uSk = SK; s.uniforms.uPr = PR; s.uniforms.uSc = SC; if (BRUS) s.uniforms.uBr = BRUS; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec4 vVP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz; vVP=vec4(vWP-modelMatrix[3].xyz,step(1.,abs(modelMatrix[3].x)+abs(modelMatrix[3].z)));');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSk; varying vec4 vVP;\n' + LJUS).replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif(uSk>.5){ gl_FragColor=vec4(0.); return; }').replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-  ` + (folk ? `float hudm=smoothstep(.2,.42,(diffuseColor.r-diffuseColor.b)/(diffuseColor.r+.02))*step(diffuseColor.b,diffuseColor.g*1.02+.01)*smoothstep(.02,.07,diffuseColor.r); roughnessFactor=mix(roughnessFactor,.5,hudm*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(1.06,.99,.93),hudm*.26);`
+  ` + (folk ? `float hudm=smoothstep(.2,.42,(diffuseColor.r-diffuseColor.b)/(diffuseColor.r+.02))*step(diffuseColor.b,diffuseColor.g*1.02+.01)*smoothstep(.02,.07,diffuseColor.r); roughnessFactor=mix(roughnessFactor,.5,hudm*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(1.06,.99,.93),hudm*.34); { float lj=dot(diffuseColor.rgb,vec3(.3,.59,.11)); roughnessFactor=mix(max(roughnessFactor,.8),roughnessFactor,max(hudm,smoothstep(.03,.14,lj))); }`
     : `{ vec2 q=vec2(vVP.x,vVP.z+vVP.y*1.6); float sl=vn(q*.9)*.6+vn(q*4.3)*.4; roughnessFactor=clamp(roughnessFactor*mix(.62,1.5,sl),.05,1.); }`)).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-  float lvl; vec3 wN=inverseTransformDirection(geometry.normal,viewMatrix); vec3 pl; bool dj=vWP.x>1040.&&vWP.x<1360.&&!(vWP.y>3.2&&vWP.x<1109.7||vWP.y>7.3&&vWP.x<1118.||vWP.y>3.2&&vWP.x>1294.)&&(vWP.y<-1.3||vWP.z>11.05||vWP.y<-.3&&abs(vWP.z)<4.35&&abs(vWP.x-1200.)>72.6); if(dj){ djupzon(vWP); pl=djupljus(vWP,wN,lvl); } else { vec3 hP=hem(vWP); pl=placeLight(hP,wN,lvl)` + (folk ? '*(1.+HF*.4)' : '*mix(slit(hP,wN),vec3(.94),vVP.w)') + `; ` + (folk ? 'lvl=mix(lvl,.65,HF);' : '') + ` } profil(vWP.x,dj,dN,wN.y); if(dj) pl*=1.+PF*uPr*dN.z*step(abs(wN.y),.6)*clamp(wN.y*.7,-.25,.28); pl=stamning(pl,wN,vWP.x); { float sy=vWP.y-(dj?dZ.x:0.); pl*=1.+PF*uPr*(dj?1.:vWP.x>1450.&&vWP.x<2020.?.35:1.8)*step(-1.35,sy)*(1.-smoothstep(-.7,-.45,sy))*smoothstep(-.2,.5,wN.y); }
+  float lvl; vec3 wN=inverseTransformDirection(geometry.normal,viewMatrix); vec3 pl; bool dj=vWP.x>1040.&&vWP.x<1360.&&!(vWP.y>3.2&&vWP.x<1109.7||vWP.y>7.3&&vWP.x<1118.||vWP.y>3.2&&vWP.x>1294.)&&(vWP.y<-1.3||vWP.z>11.05||vWP.y<-.3&&abs(vWP.z)<4.35&&abs(vWP.x-1200.)>72.6); if(dj){ djupzon(vWP); pl=djupljus(vWP,wN,lvl); } else { vec3 hP=hem(vWP); pl=placeLight(hP,wN,lvl)` + (folk ? '*(1.+HF*.4)' : '*mix(slit(hP,wN),vec3(.94),vVP.w)') + `; ` + (folk ? 'lvl=mix(lvl,.65,HF);' : '') + ` } profil(vWP.x,dj,dN,wN.y); if(dj) pl*=1.+PF*uPr*dN.z*step(abs(wN.y),.6)*clamp(wN.y*.7,-.25,.28); pl=stamning(pl,wN,vWP.x); if(!dj) pl=scenljus(pl,vWP,wN); { float sy=vWP.y-(dj?dZ.x:0.); pl*=1.+PF*uPr*(dj?1.:vWP.x>1450.&&vWP.x<2020.?.35:1.8)*step(-1.35,sy)*(1.-smoothstep(-.7,-.45,sy))*smoothstep(-.2,.5,wN.y); }
   reflectedLight.indirectDiffuse=vec3(0.); reflectedLight.directDiffuse+=pl*material.diffuseColor; reflectedLight.indirectSpecular*=lvl; reflectedLight.indirectSpecular*=.82; float gl=mix(1.,pK.z,PF*uPr*smoothstep(.5,.9,wN.y)); reflectedLight.indirectSpecular*=gl;
   { vec3 wV=inverseTransformDirection(geometry.viewDir,viewMatrix); wV=normalize(vec3(wV.xy,wV.z-boj(vWP.x,cameraPosition.xy).y*wV.x)); float nv=clamp(dot(wN,wV),0.,1.), ra=clamp(material.specularRoughness,.06,1.); vec3 F=material.specularColor+(vec3(1.)-material.specularColor)*pow(1.-nv,5.)*(1.-ra*.75); vec3 wR=reflect(-wV,wN); if(HF>.01&&!dj&&abs(wN.y)>.8){ float up=step(0.,wN.y), t=clamp(3./max(abs(wR.y),.04),0.,40.); vec3 hp=vWP+wR*t; float sk=mix(karna(hp.x)*.75+.05,karna(hp.x)*.6+lampor(hp.xz)*.045,up)*exp(-t*.02); reflectedLight.directSpecular+=HF*(vWP.x>210.&&vWP.x<610.&&up<.5?1.9:1.)*(.03+.8*pow(1.-nv,2.5))*(1.-ra*.45)*sk*vec3(1.,.985,.93); } float lg; if(dj) lg=djupglans(vWP,wR,ra); else lg=lampglans(hem(vWP),wR,ra); reflectedLight.directSpecular+=F*(lg/(1.+.35*lg))*vec3(3.4,3.26,3.02)*(1.+1.1*smoothstep(.8,.97,wN.y))*gl; }` + (folk ? `
   // hud: ljuset går en bit in och kommer ut varmare i övergången till skugga. Tyg: fina trådar på nära håll
@@ -143,7 +153,7 @@ vec3 slit(vec3 p, vec3 n){
 #endif
   }
   // figurer: mjukt motljus längs kanterna och lite ljusare mörka tyger, så att de syns mot bakgrunden
-  { float kant=pow(1.-clamp(dot(geometry.normal,geometry.viewDir),0.,1.),3.); reflectedLight.directDiffuse+=pl*(vec3(.012,.013,.016)+kant*(.05+.35*material.diffuseColor)*(.6+.4*wN.y)); }` : '')); if (folk) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+  { float kant=pow(1.-clamp(dot(geometry.normal,geometry.viewDir),0.,1.),3.); reflectedLight.directDiffuse+=pl*hudm*material.diffuseColor*.3*(1.-smoothstep(.05,.4,dot(material.diffuseColor,vec3(.33)))); reflectedLight.directDiffuse+=pl*(vec3(.02,.02,.022)+kant*(.05+.35*material.diffuseColor)*(.6+.4*wN.y)); }` : '')); if (folk) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
     m.customProgramCacheKey = () => folk ? 'folk' : 'plats'; mats.push(m); return m; }
   // Texturer: färg + ytans lutning
   const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
@@ -245,5 +255,5 @@ vec3 slit(vec3 p, vec3 n){
     const nya = ren.info.programs.filter(p => !fore.has(p)), t0 = performance.now(); let kvar = nya; while (kvar.length && !g.isContextLost()) { kvar = kvar.filter(p => !fraga(p.program, ext.COMPLETION_STATUS_KHR)); if (visa) visa(nya.length - kvar.length, nya.length); if (kvar.length) await vila(performance.now() - t0 < 1500 ? 16 : 100); }
     let t = performance.now(); for (const p of nya) { const a = p.getUniforms(), b = new a.constructor(g, p.program); a.seq = b.seq; a.map = b.map; p.usedTimes++; if (performance.now() - t > 12) { await vila(0); t = performance.now(); } }
     for (const m of mat) m.dispose(); return nya.length; }
-  return { bygg, PR, TEL, mat, tiles, rough, env, post, mats, wrap, cv, boj, SVANG };
+  return { bygg, PR, SC, TEL, mat, tiles, rough, env, post, mats, wrap, cv, boj, SVANG };
 })();

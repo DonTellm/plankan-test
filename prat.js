@@ -19,6 +19,7 @@ const PRAT = (() => {
     nej: [['nej1', 'Nej du. Köp en egen biljett.'], ['nej2', 'Går du bakom mig? Backa.'], ['nej3', 'Aldrig. Jag har betalat för min.']],
     nej2: [['nej4', 'Backa, sa jag.'], ['nej5', 'Jag kan stå här hela dagen.']],
     ok: [['ok1', 'Kom då, snabbt.'], ['ok2', 'Jag såg inget.'], ['ok3', 'Det är ju svindyrt. Kom.'], ['ok4', 'Du är skyldig mig en kaffe.']]
+    , skata: [['', 'Vakt! Någon åker skateboard här inne!'], ['', 'Hallå, vakten! Kolla på den där!'], ['', 'Man får inte skata här! Jag ringer en vakt!'], ['', 'Ursäkta, kan någon hämta en vakt?']]
   }, IX = {}, B = [], v3 = new T.Vector3();
   for (let i = 0; i < 4; i++) { const e = document.createElement('p'); e.hidden = true; lada.append(e); B.push({ e, vem: null, t: 0, o: 0 }); }
   // vem: något med x, y, z (eller lx i ett tåg). hojd: huvudets höjd
