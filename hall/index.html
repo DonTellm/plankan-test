@@ -6,7 +6,7 @@
 <div id="namn">PLANKAREN<i></i></div><div id="info"></div><div id="ladda">Laddar hallen …<br><b id="proc">0 %</b></div><div id="st"></div><div id="kn"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
 'use strict';
-const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?22'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
+const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?23'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
 let R; try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(e){visaFel('Webbläsaren kunde inte starta 3D-grafiken: '+e.message); throw e;}
 document.body.prepend(R.domElement); let PR=Math.min(devicePixelRatio||1,1.75); R.setPixelRatio(PR);
 const scen=new THREE.Scene(), kam=new THREE.PerspectiveCamera(50,1,.08,60); scen.background=new THREE.Color(0x1b1613);
@@ -50,7 +50,7 @@ const YTA={
  berg:`ut=L2(texture2D(a,v).rgb);`,
  prylar:`vec3 e=normalize(cameraPosition-q),N=normalize(n); if(dot(N,e)<0.) N=-N; ut=L2(texture2D(a,v).rgb)+spegel(q,reflect(-e,N),5.)*fre(dot(N,e),.03)*.5;`,
  stal:`vec3 e=normalize(cameraPosition-q),N=normalize(n); if(dot(N,e)<0.) N=-N; ut=vec3(.52,.46,.40)*(spegel(q,reflect(-e,N),3.6)*1.5+vec3(.05,.045,.04)+.05*max(N.y,0.));`,
- ljus:`vec3 e=normalize(cameraPosition-q); ut=vec3(1.,.8,.58)*mix(1.9,3.6,abs(dot(normalize(n),e)));`,
+ ljus:`vec3 e=normalize(cameraPosition-q); ut=vec3(1.,.8,.58)*mix(1.9,3.6,abs(dot(normalize(n),e))); if(q.y<2.5) ut*=mix(vec3(1.,.86,.50),vec3(1.,.95,.72),smoothstep(2.2,2.42,q.y))*.8;`,
  blad:`vec3 e=normalize(cameraPosition-q),N=normalize(n); if(dot(N,e)<0.) N=-N; ut=s+spegel(q,reflect(-e,N),5.)*fre(dot(N,e),.035)*.6;`};
 const U={rum:{value:null},lut:{value:null},fig:{value:Array.from({length:24},()=>new THREE.Vector4())},band:{value:[]}};
 function yta(k,a,b,c){ return new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:{...U,a:{value:a},b:{value:b},c:{value:c}},vertexShader:VS.replace(/varying/g,'out').replace(/attribute/g,'in'),fragmentShader:'precision highp float; out vec4 farg;\n'+(HUV.replace(/varying/g,'in')+GEM+`void main(){ vec3 ut; ${YTA[k]} farg=vec4(film(ut),1.); }`).replace(/texture2D/g,'texture'),side:k==='prylar'||k==='blad'||k==='tak'||k==='berg'?THREE.DoubleSide:THREE.FrontSide}); }
