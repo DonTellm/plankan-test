@@ -4,9 +4,13 @@
 #info{position:fixed;left:calc(24px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));opacity:.75;text-shadow:0 1px 3px #000;pointer-events:none}#ladda{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#1b1613}
 #st,#kn{position:fixed;border-radius:50%;pointer-events:none;display:none}#st{width:110px;height:110px;border:2px solid #fff6}#kn{width:46px;height:46px;background:#fff8}</style></head><body>
 <div id="namn">PLANKAREN<i></i></div><div id="info"></div><div id="ladda">Laddar hallen …<br><b id="proc">0 %</b></div><div id="st"></div><div id="kn"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
+<script>
+// startvakt: säger till om 3D-biblioteket saknas eller hänger, i stället för att stå kvar på 0 %
+function startfel(){ if(window.THREE) return; document.getElementById('ladda').innerHTML='Hallen kunde inte starta.<br>Kolla nätet och ladda om sidan.'; } const vakt=setTimeout(startfel,25000);
+</script><script src="three.min.js?r128" onerror="startfel()"></script><script>
+clearTimeout(vakt);
 'use strict';
-const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?44'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
+const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?45'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
 let R; try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(e){visaFel('Webbläsaren kunde inte starta 3D-grafiken: '+e.message); throw e;}
 document.body.prepend(R.domElement); let PR=Math.min(devicePixelRatio||1,1.75); R.setPixelRatio(PR);
 const scen=new THREE.Scene(), kam=new THREE.PerspectiveCamera(50,1,.08,60); scen.background=new THREE.Color(0x1b1613);
