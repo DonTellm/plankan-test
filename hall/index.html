@@ -6,7 +6,7 @@
 <div id="namn">PLANKAREN<i></i></div><div id="info"></div><div id="ladda">Laddar hallen …<br><b id="proc">0 %</b></div><div id="st"></div><div id="kn"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
 'use strict';
-const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?18'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
+const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?20'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
 let R; try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(e){visaFel('Webbläsaren kunde inte starta 3D-grafiken: '+e.message); throw e;}
 document.body.prepend(R.domElement); let PR=Math.min(devicePixelRatio||1,1.75); R.setPixelRatio(PR);
 const scen=new THREE.Scene(), kam=new THREE.PerspectiveCamera(50,1,.08,60); scen.background=new THREE.Color(0x1b1613);
@@ -91,7 +91,7 @@ addEventListener('pointerdown',e=>{ if(!joy&&e.pointerType!=='mouse'&&e.clientX<
 addEventListener('pointermove',e=>{ if(joy&&e.pointerId===joy.id){const dx=e.clientX-joy.x,dy=e.clientY-joy.y,l=Math.hypot(dx,dy),k=l>55?55/l:1;joy.dx=dx*k/55;joy.dy=dy*k/55;kn.style.left=joy.x+dx*k-23+'px';kn.style.top=joy.y+dy*k-23+'px';} else if(drag&&e.pointerId===drag.id){kv-=(e.clientX-drag.x)*.006;drag.x=e.clientX;} });
 const slut=e=>{if(joy&&e.pointerId===joy.id){joy=null;st.style.display=kn.style.display='none';} if(drag&&e.pointerId===drag.id)drag=null;}; addEventListener('pointerup',slut); addEventListener('pointercancel',slut);
 // var man får gå (x, djup): väggar, pelare, krukor, bänkar, scen
-const VAGG=[[-7.4,9.75,4.3,18.1],[4.0,16.9,13.2,12.4]]; const RUND=[[-4.1,6.3,1.6],[-5.35,10.35,1.2]]; const BOX=[[-5.4,4.1,-1.65,5.2],[-3.2,4.75,-1.5,7.3],[1.9,4.75,5.4,6.6],[-3.1,11.55,-1.2,14.2]];
+const VAGG=[[-7.4,9.75,4.3,18.1],[4.0,16.9,13.2,12.4]]; const RUND=[[-4.1,6.3,1.6],[-5.35,10.35,1.2]]; const BOX=[[-5.4,4.1,-1.65,5.2],[-3.2,4.75,-1.5,7.3],[1.9,4.75,5.4,6.6],[-3.1,11.55,-1.2,14.2],[1.0,-3,5.4,-2.1],[6.0,-3,6.7,-2.25]];
 function fri(x,y,r=.28){ if(x<-7+r||x>12.8-r||y<-2.6+r) return false; for(const a of RUND) if(Math.hypot(x-a[0],y-a[1])<a[2]+r-.28) return false; for(const b of BOX) if(x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]) return false;
   for(const w of VAGG){const l=Math.hypot(w[2]-w[0],w[3]-w[1]); if(((w[2]-w[0])*(y-w[1])-(w[3]-w[1])*(x-w[0]))/l>-r-.25) return false;} return true; }
 const P={x:-.13,y:4.86,r:Math.PI,f:0}; const kp=new V(0,2.71,0);
