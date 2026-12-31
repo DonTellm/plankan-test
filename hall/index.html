@@ -1,0 +1,119 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Plankaren – hallprov</title>
+<style>html,body{margin:0;height:100%;background:#1b1613;overflow:hidden;touch-action:none;font:13px system-ui;color:#efe4d6;-webkit-user-select:none;user-select:none}canvas{display:block}
+#namn{position:fixed;left:calc(24px + env(safe-area-inset-left));top:calc(18px + env(safe-area-inset-top));font-weight:600;font-size:17px;letter-spacing:.22em;text-shadow:0 1px 4px #0008;pointer-events:none}#namn i{display:block;width:34px;height:3px;background:#fff;margin-top:5px}
+#info{position:fixed;left:calc(24px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));opacity:.75;text-shadow:0 1px 3px #000;pointer-events:none}#ladda{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#1b1613}
+#st,#kn{position:fixed;border-radius:50%;pointer-events:none;display:none}#st{width:110px;height:110px;border:2px solid #fff6}#kn{width:46px;height:46px;background:#fff8}</style></head><body>
+<div id="namn">PLANKAREN<i></i></div><div id="info"></div><div id="ladda">Laddar hallen …<br><b id="proc">0 %</b></div><div id="st"></div><div id="kn"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
+'use strict';
+const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?4'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
+let R; try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(e){visaFel('Webbläsaren kunde inte starta 3D-grafiken: '+e.message); throw e;}
+document.body.prepend(R.domElement); let PR=Math.min(devicePixelRatio||1,1.75); R.setPixelRatio(PR);
+const scen=new THREE.Scene(), kam=new THREE.PerspectiveCamera(50,1,.08,60); scen.background=new THREE.Color(0x1b1613);
+// samma lins som målbilden: brännvidd 1300 av 1672 bildpunkter, horisonten högt upp
+function storlek(){const w=innerWidth,h=innerHeight,P=w<h; R.setSize(w,h); const f=P?h*.66:Math.max(w*.7775,h*1.2); kam.fov=2*Math.atan(h/2/f)*180/Math.PI; kam.aspect=w/h; kam.updateProjectionMatrix(); kam.projectionMatrix.elements[9]=P?-.42:-.713; kam.projectionMatrixInverse.copy(kam.projectionMatrix).invert();}
+addEventListener('resize',storlek); storlek();
+let alla=17, klara=0; const steg=()=>{klara++; el('proc').textContent=Math.min(99,Math.round(klara/alla*100))+' %';};
+const TL=new THREE.TextureLoader();
+const tex=(n,o={})=>new Promise((ja,nej)=>TL.load('t/'+n+VER,t=>{t.flipY=false; if(o.rep) t.wrapS=t.wrapT=THREE.RepeatWrapping; if(o.sida) t.wrapS=THREE.RepeatWrapping; if(o.rak){t.generateMipmaps=false; t.minFilter=t.magFilter=THREE.LinearFilter;} else t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy()); R.initTexture(t); steg(); ja(t);},undefined,()=>nej(new Error('bilden '+n))));
+// liten GLB-läsare
+async function glb(u){
+  const r=await fetch(u+VER); if(!r.ok) throw new Error(u+' '+r.status); const b=await r.arrayBuffer(), d=new DataView(b), n=d.getUint32(12,true), j=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,n))), bas=28+n; steg();
+  const TY={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}, ST={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
+  const arr=i=>{const a=j.accessors[i], v=j.bufferViews[a.bufferView], T=TY[a.componentType], s=ST[a.type]; return {a:new T(b.slice(bas+(v.byteOffset||0)+(a.byteOffset||0),bas+(v.byteOffset||0)+(a.byteOffset||0)+a.count*s*T.BYTES_PER_ELEMENT)),s,n:!!a.normalized};};
+  const geo=m=>{const p=m.primitives[0], g=new THREE.BufferGeometry(), N={POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv',TEXCOORD_1:'uv2',COLOR_0:'sken',JOINTS_0:'skinIndex',WEIGHTS_0:'skinWeight'}; for(const k in p.attributes) if(N[k]){const x=arr(p.attributes[k]); g.setAttribute(N[k],new THREE.BufferAttribute(x.a,x.s,x.n));} g.setIndex(new THREE.BufferAttribute(arr(p.indices).a,1)); return g;};
+  const bild=i=>{const v=j.bufferViews[j.images[j.textures[i].source??j.textures[i].extensions.EXT_texture_webp.source].bufferView], url=URL.createObjectURL(new Blob([new Uint8Array(b,bas+(v.byteOffset||0),v.byteLength)],{type:'image/webp'})); return new Promise((ja,nej)=>TL.load(url,t=>{t.flipY=false; t.anisotropy=4; URL.revokeObjectURL(url); ja(t);},undefined,()=>nej(new Error('figurens bild'))));};
+  return {j,arr,geo,bild};
+}
+const GEM=`
+uniform sampler2D rum,lut;
+vec3 film(vec3 c){ c*=vec3(1.27,1.28,1.32); vec3 t=clamp((log2(max(c,vec3(1e-5)))+9.)/14.,0.,1.)*31.; float b=floor(t.b), f=t.b-b; vec2 k=vec2((t.r+.5)/1024.,(t.g+.5)/32.);
+  k.y=LUTY(k.y); return mix(texture2D(lut,k+vec2(b/32.,0.)).rgb,texture2D(lut,k+vec2(min(b+1.,31.)/32.,0.)).rgb,f); }
+vec3 himmel(vec3 d,float l){ vec2 k=vec2(.5+atan(d.x,-d.z)/6.2831853,.5-asin(clamp(d.y,-1.,1.))/3.1415927); vec3 c=textureLod(rum,k,l).rgb; return c*c*12.; }
+vec3 spegel(vec3 p,vec3 r,float l){ vec3 a=(vec3(13.2,3.32,3.)-p)/r, b=(vec3(-7.4,0.,-18.)-p)/r, m=max(a,b); float t=max(min(m.x,min(m.y,m.z)),0.); return himmel(normalize(p+r*t-vec3(1.6,1.45,-8.)),l); }
+vec3 L2(vec3 c){ return c*c*4.; }
+vec3 S(vec3 c){ return pow(c,vec3(2.2)); }
+float fre(float c,float f0){ return f0+(1.-f0)*pow(1.-clamp(c,0.,1.),5.); }`.replace('LUTY(k.y)','1.-k.y');
+const VS=`varying vec2 v,w; varying vec3 n,q,s; attribute vec2 uv2; attribute vec4 sken; void main(){ v=uv; w=uv2; s=sken.rgb; vec4 o=modelMatrix*vec4(position,1.); q=o.xyz; n=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*o; }`;
+const HUV=`varying vec2 v,w; varying vec3 n,q,s; uniform sampler2D a,b,c; uniform vec4 fig[24]; uniform vec4 band[2];`;
+const YTA={
+ golv:`vec3 e=normalize(cameraPosition-q); vec3 bas=S(texture2D(a,q.xz*vec2(.25,.25)).rgb); vec2 p=vec2(q.x,-q.z);
+   for(int i=0;i<2;i++){ float d=abs(distance(p,band[i].xy)-band[i].z); bas*=mix(vec3(1.),vec3(.45,.45,.46),1.-smoothstep(band[i].w-.012,band[i].w+.012,d)); }
+   float sk=1.; for(int i=0;i<24;i++){ if(fig[i].w<=0.) continue; vec2 d=q.xz-fig[i].xy; sk*=1.-fig[i].z*exp(-dot(d,d)/(fig[i].w*fig[i].w)); }
+   vec3 l=L2(texture2D(b,v).rgb)*sk; float g=dot(bas,vec3(.33)); vec3 r=reflect(-e,normalize(vec3((g-.16)*.03,1.,(g-.16)*.03)));
+   ut=bas*l+1.7*spegel(q,r,2.6+g*3.)*fre(e.y,.04)*mix(.45,1.,sk);`,
+ tak:`ut=vec3(.73,.66,.56)*L2(texture2D(b,v).rgb);`,
+ kakel:`vec3 e=normalize(cameraPosition-q), N=normalize(n); vec3 t=texture2D(c,v).rgb; vec2 k=vec2(v.x,1.-v.y); vec3 px=dFdx(q),py=dFdy(q); vec2 kx=dFdx(k),ky=dFdy(k); vec3 A=cross(py,N),B=cross(N,px); vec3 T=A*kx.x+B*ky.x, U=A*kx.y+B*ky.y; float im=inversesqrt(max(dot(T,T),dot(U,U))); vec2 m=t.xy*2.-1.; m*=1.-smoothstep(5.,16.,distance(q,cameraPosition))*.6;
+   N=normalize(T*im*m.x+U*im*m.y+N); if(dot(N,e)<0.) N=normalize(n);
+   ut=S(texture2D(a,v).rgb)*L2(texture2D(b,w).rgb)+spegel(q,reflect(-e,N),t.z*7.+.3)*fre(dot(N,e),.05)*(1.-t.z*.8);`,
+ berg:`ut=L2(texture2D(a,v).rgb);`,
+ prylar:`vec3 e=normalize(cameraPosition-q),N=normalize(n); if(dot(N,e)<0.) N=-N; ut=L2(texture2D(a,v).rgb)+spegel(q,reflect(-e,N),5.)*fre(dot(N,e),.03)*.5;`,
+ stal:`vec3 e=normalize(cameraPosition-q),N=normalize(n); if(dot(N,e)<0.) N=-N; ut=vec3(.52,.46,.40)*(spegel(q,reflect(-e,N),3.6)*1.5+vec3(.05,.045,.04)+.05*max(N.y,0.));`,
+ ljus:`vec3 e=normalize(cameraPosition-q); ut=vec3(1.,.8,.58)*mix(1.9,3.6,abs(dot(normalize(n),e)));`,
+ blad:`vec3 e=normalize(cameraPosition-q),N=normalize(n); if(dot(N,e)<0.) N=-N; ut=s+spegel(q,reflect(-e,N),5.)*fre(dot(N,e),.035)*.6;`};
+const U={rum:{value:null},lut:{value:null},fig:{value:Array.from({length:24},()=>new THREE.Vector4())},band:{value:[]}};
+function yta(k,a,b,c){ return new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:{...U,a:{value:a},b:{value:b},c:{value:c}},vertexShader:VS.replace(/varying/g,'out').replace(/attribute/g,'in'),fragmentShader:'precision highp float; out vec4 farg;\n'+(HUV.replace(/varying/g,'in')+GEM+`void main(){ vec3 ut; ${YTA[k]} farg=vec4(film(ut),1.); }`).replace(/texture2D/g,'texture'),side:k==='blad'||k==='tak'||k==='berg'?THREE.DoubleSide:THREE.FrontSide}); }
+// människor: skelettfigur i samma ljus som golvet de står på
+const VS_M=`out vec2 v; out vec3 n,q;
+#include <common>
+#include <skinning_pars_vertex>
+void main(){ v=uv;
+#include <beginnormal_vertex>
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <begin_vertex>
+#include <skinning_vertex>
+ vec4 o=modelMatrix*vec4(transformed,1.); q=o.xyz; n=normalize(mat3(modelMatrix)*objectNormal); gl_Position=projectionMatrix*viewMatrix*o; }`;
+const FS_M=`precision highp float; in vec2 v; in vec3 n,q; out vec4 farg; uniform sampler2D a,b,c,gl; `+GEM.replace(/texture2D/g,'texture')+`
+void main(){ vec3 e=normalize(cameraPosition-q),N=normalize(n); vec3 t=texture(b,v).xyz*2.-1.; vec2 k=vec2(v.x,1.-v.y); vec3 px=dFdx(q),py=dFdy(q); vec2 kx=dFdx(k),ky=dFdy(k); vec3 A=cross(py,N),B=cross(N,px),T=A*kx.x+B*ky.x,W=A*kx.y+B*ky.y; float im=inversesqrt(max(max(dot(T,T),dot(W,W)),1e-12)); N=normalize(T*im*t.x+W*im*t.y+N*t.z);
+  vec3 bas=S(texture(a,v).rgb); float ro=texture(c,v).g; vec3 g=L2(texture(gl,vec2((q.x+14.)/30.,1.-(-q.z+3.)/29.)).rgb); g=mix(g,vec3(dot(g,vec3(.3,.6,.1))),.55);
+  vec3 om=himmel(N,7.), me=himmel(vec3(0.,0.,1.),9.); float u=N.y*.5+.5; vec3 L=g*mix(vec3(.30,.27,.25),vec3(.95),u*u)*(.55+.45*clamp(om/me,0.,2.5)); L*=mix(.72,1.,smoothstep(0.,.9,q.y));
+  vec3 K=normalize(vec3(-.45,.8,-.5)); L+=g*vec3(.55,.48,.40)*max(dot(N,K),0.);
+  vec3 ut=bas*L+spegel(q,reflect(-e,N),3.+ro*4.)*fre(dot(N,e),.035)*(1.-ro*.6)*.8; farg=vec4(film(ut),1.); }`;
+let spelare=null, MAN; const figurer=[];
+async function manniska(u){
+  const G=await glb(u), j=G.j, [t0,t1,t2]=await Promise.all([G.bild(j.materials[0].pbrMetallicRoughness.baseColorTexture.index),G.bild(j.materials[0].normalTexture.index),G.bild(j.materials[0].pbrMetallicRoughness.metallicRoughnessTexture.index)]);
+  const led=new Set(j.skins[0].joints), N=j.nodes.map((x,i)=>{const o=led.has(i)?new THREE.Bone():new THREE.Object3D(); o.name=x.name; if(x.translation)o.position.fromArray(x.translation); if(x.rotation)o.quaternion.fromArray(x.rotation); if(x.scale)o.scale.fromArray(x.scale); return o;}); j.nodes.forEach((x,i)=>(x.children||[]).forEach(c=>N[i].add(N[c])));
+  const rot=new THREE.Group(); j.scenes[0].nodes.forEach(i=>rot.add(N[i])); const mi=j.nodes.findIndex(x=>x.skin!==undefined);
+  const mat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,skinning:true,side:THREE.DoubleSide,uniforms:{...U,a:{value:t0},b:{value:t1},c:{value:t2},gl:{value:U.gl}},vertexShader:VS_M,fragmentShader:FS_M});
+  const m=new THREE.SkinnedMesh(G.geo(j.meshes[j.nodes[mi].mesh]),mat); m.frustumCulled=false; rot.add(m); rot.updateMatrixWorld(true);
+  const ib=G.arr(j.skins[0].inverseBindMatrices).a; m.bind(new THREE.Skeleton(j.skins[0].joints.map(i=>N[i]),j.skins[0].joints.map((_,i)=>new THREE.Matrix4().fromArray(ib,i*16))),new THREE.Matrix4());
+  const mix=new THREE.AnimationMixer(rot), A={}; for(const a of j.animations){const sp=[]; for(const c of a.channels){const s=a.samplers[c.sampler], tid=Array.from(G.arr(s.input).a), v=Array.from(G.arr(s.output).a), nm=j.nodes[c.target.node].name; if(c.target.path==='rotation') sp.push(new THREE.QuaternionKeyframeTrack(nm+'.quaternion',tid,v)); else if(c.target.path==='translation'&&nm==='Hips') sp.push(new THREE.VectorKeyframeTrack(nm+'.position',tid,v));} A[a.name]=mix.clipAction(new THREE.AnimationClip(a.name,-1,sp)); A[a.name].play();}
+  A.gang.setEffectiveWeight(0); scen.add(rot); const f={rot,mix,A,g:0,tar:[rot.getObjectByName('LeftToeBase'),rot.getObjectByName('RightToeBase'),rot.getObjectByName('LeftFoot'),rot.getObjectByName('RightFoot')]}; figurer.push(f); return f;
+}
+// styrning
+const tg={}; let joy=null,drag=null,kv=0; const st=el('st'),kn=el('kn'); // kv: kamerans riktning, 0 = in i hallen
+addEventListener('keydown',e=>tg[e.code]=1); addEventListener('keyup',e=>tg[e.code]=0); addEventListener('blur',()=>{for(const k in tg)tg[k]=0;});
+addEventListener('pointerdown',e=>{ if(!joy&&e.pointerType!=='mouse'&&e.clientX<innerWidth*.6){joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};st.style.cssText=`display:block;left:${e.clientX-57}px;top:${e.clientY-57}px`;kn.style.cssText=`display:block;left:${e.clientX-23}px;top:${e.clientY-23}px`;} else drag={id:e.pointerId,x:e.clientX}; });
+addEventListener('pointermove',e=>{ if(joy&&e.pointerId===joy.id){const dx=e.clientX-joy.x,dy=e.clientY-joy.y,l=Math.hypot(dx,dy),k=l>55?55/l:1;joy.dx=dx*k/55;joy.dy=dy*k/55;kn.style.left=joy.x+dx*k-23+'px';kn.style.top=joy.y+dy*k-23+'px';} else if(drag&&e.pointerId===drag.id){kv-=(e.clientX-drag.x)*.006;drag.x=e.clientX;} });
+const slut=e=>{if(joy&&e.pointerId===joy.id){joy=null;st.style.display=kn.style.display='none';} if(drag&&e.pointerId===drag.id)drag=null;}; addEventListener('pointerup',slut); addEventListener('pointercancel',slut);
+// var man får gå (x, djup): väggar, pelare, krukor, bänkar, scen
+const VAGG=[[-7.4,9.75,4.3,18.1],[4.0,16.9,13.2,12.4]]; const RUND=[[-4.1,6.3,1.6],[-5.35,10.35,1.2]]; const BOX=[[-5.4,4.1,-1.65,5.2],[-3.2,4.75,-1.5,7.3],[1.9,4.75,5.4,6.6],[-2.8,12.6,-.9,14.2]];
+function fri(x,y,r=.28){ if(x<-7+r||x>12.8-r||y<-2.6+r) return false; for(const a of RUND) if(Math.hypot(x-a[0],y-a[1])<a[2]+r-.28) return false; for(const b of BOX) if(x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]) return false;
+  for(const w of VAGG){const l=Math.hypot(w[2]-w[0],w[3]-w[1]); if(((w[2]-w[0])*(y-w[1])-(w[3]-w[1])*(x-w[0]))/l>-r-.25) return false;} return true; }
+const P={x:-.13,y:4.86,r:Math.PI,f:0}; const kp=new V(0,2.71,0);
+(async()=>{
+  const [rum,lut,golv,golvl,kak,kakn,kakl,takl,berg,pry,H]=await Promise.all([tex('rum.webp',{sida:1}),tex('lut.png',{rak:1}),tex('golv.webp',{rep:1}),tex('golvljus.webp'),tex('kakel.webp',{rep:1}),tex('kakeln.webp',{rep:1}),tex('kakelljus.webp'),tex('takljus.webp'),tex('berg.webp'),tex('prylar.webp'),glb('hall.glb')]);
+  U.rum.value=rum; U.lut.value=lut; U.gl=golvl; const F=1300,H0=2.71, mk=(u,v)=>{const d=F*H0/(v-135);return [(u-836)/F*d,d];}, cir=(a,b,c)=>{const D=2*(a[0]*(b[1]-c[1])+b[0]*(c[1]-a[1])+c[0]*(a[1]-b[1])),A=a[0]**2+a[1]**2,B=b[0]**2+b[1]**2,C=c[0]**2+c[1]**2,x=(A*(b[1]-c[1])+B*(c[1]-a[1])+C*(a[1]-b[1]))/D,y=(A*(c[0]-b[0])+B*(a[0]-c[0])+C*(b[0]-a[0]))/D;return [x,y,Math.hypot(a[0]-x,a[1]-y)];};
+  U.band.value=[new THREE.Vector4(...cir(mk(500,941),mk(1000,650),mk(1250,590)),.27),new THREE.Vector4(...cir(mk(320,505),mk(560,432),mk(900,393)),.24)];
+  const mt={golv:[golv,golvl],tak:[null,takl],kakel:[kak,kakl,kakn],berg:[berg],prylar:[pry],stal:[],ljus:[],blad:[]};
+  for(const nd of H.j.nodes) if(nd.mesh!==undefined){const k=nd.name.split('.')[0].replace(/\d+$/,''); if(!mt[k]) throw new Error('okänd del '+nd.name); const m=new THREE.Mesh(H.geo(H.j.meshes[nd.mesh]),yta(k,...mt[k])); if(nd.translation)m.position.fromArray(nd.translation); if(nd.rotation)m.quaternion.fromArray(nd.rotation); if(nd.scale)m.scale.fromArray(nd.scale); m.name=k; scen.add(m);}
+  MAN=await fetch('man.json'+VER).then(r=>r.json()); steg(); spelare=await manniska('man.glb'); steg();
+  R.compile(scen,kam); el('ladda').remove(); window.klar=true; window.P=P; window.saetKam=k=>kv=k; window.R3=R; window.figurer=figurer; senast=performance.now(); requestAnimationFrame(ruta);
+})().catch(e=>{visaFel('Kunde inte ladda: '+e.message); console.error(e);});
+let senast=0,tider=[],nInfo=0; const fv=new V(), S0={start:0,n:0,over:0};
+function ruta(nu){
+  requestAnimationFrame(ruta); const rd=nu-senast, dt=Math.min(.05,rd/1000); senast=nu; if(rd>0&&rd<1000){ if(!S0.start)S0.start=nu; tider.push(rd); if(tider.length>36000)tider.shift(); S0.n++; if(rd>17.5)S0.over++; }
+  let ix=(tg.KeyD||0)-(tg.KeyA||0), iy=(tg.KeyW||tg.ArrowUp||0)-(tg.KeyS||tg.ArrowDown||0); if(joy){ix=joy.dx;iy=-joy.dy;} kv+=((tg.ArrowLeft||0)-(tg.ArrowRight||0))*1.8*dt;
+  let l=Math.hypot(ix,iy); const vill=l>.12?Math.min(1,l):0; P.f+=(vill*1.45-P.f)*Math.min(1,dt*7); if(vill){const sx=(-Math.sin(kv)*iy+Math.cos(kv)*ix)/l, sy=(Math.cos(kv)*iy+Math.sin(kv)*ix)/l; let mr=Math.atan2(sx,-sy), d=((mr-P.r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; P.r+=d*Math.min(1,dt*8);}
+  if(P.f>.02){const dx=Math.sin(P.r)*P.f*dt, dy=-Math.cos(P.r)*P.f*dt; if(fri(P.x+dx,P.y+dy)){P.x+=dx;P.y+=dy;} else if(fri(P.x+dx,P.y))P.x+=dx; else if(fri(P.x,P.y+dy))P.y+=dy; else P.f*=.8;}
+  const s=spelare; s.rot.position.set(P.x,0,-P.y); s.rot.rotation.y=P.r; const w=Math.min(1,P.f/.9); s.A.gang.setEffectiveWeight(w); s.A.vila.setEffectiveWeight(1-w); s.A.gang.timeScale=Math.max(.35,P.f/MAN.fart); s.mix.update(dt);
+  let i=0; for(const f of figurer){f.rot.updateMatrixWorld(true); const q=U.fig.value; q[i++].set(f.rot.position.x,f.rot.position.z,.42,.42); for(const t of f.tar){t.getWorldPosition(fv); q[i++].set(fv.x,fv.z,.5*Math.max(0,1-fv.y*4),.11);}}
+  // kameran bakom spelaren, aldrig utanför väggarna
+  let k=4.86, cx,cy; do{cx=P.x+.13*Math.cos(kv)+Math.sin(kv)*k; cy=P.y-Math.cos(kv)*k; k-=.12;}while(k>1.2&&!kamfri(cx,cy)); kp.set(cx,2.71-Math.max(0,3.2-k)*.25,-cy); kam.position.lerp(kp,ruta.f?Math.min(1,dt*9):1); ruta.f=1; kam.rotation.set(0,kv,0); R.render(scen,kam);
+  if(++nInfo%30===0&&tider.length>60){const v=tider.slice(-600).sort((a,b)=>a-b), p=x=>+v[Math.min(v.length-1,v.length*x|0)].toFixed(1); window.matt={median:p(.5),p95:p(.95),p99:p(.99),andelOver:+(S0.over/S0.n).toFixed(4),bilder:S0.n,sek:+((nu-S0.start)/1000).toFixed(1),dpr:PR,trianglar:R.info.render.triangles,anrop:R.info.render.calls};
+    el('info').textContent=`Hallprov · ${Math.round(1000/p(.5))} bilder/s · ${'ontouchstart' in window?'vänster tumme: gå, dra till höger: titta':'WASD: gå, pilar eller mus: titta'}`;
+    if(p(.95)>34&&PR>1&&S0.n%300<30){PR=Math.max(1,PR-.25);R.setPixelRatio(PR);storlek();tider=[];}}
+}
+function kamfri(x,y){ if(x<-7.1||x>12.9||y<-2.7) return false; if(Math.hypot(x+4.1,y-6.3)<1.5||Math.hypot(x+5.35,y-10.35)<1.1) return false; for(const w of VAGG){const l=Math.hypot(w[2]-w[0],w[3]-w[1]); if(((w[2]-w[0])*(y-w[1])-(w[3]-w[1])*(x-w[0]))/l>-.3) return false;} return true; }
+</script></body></html>
