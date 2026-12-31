@@ -6,7 +6,7 @@
 <div id="namn">PLANKAREN<i></i></div><div id="info"></div><div id="ladda">Laddar hallen …<br><b id="proc">0 %</b></div><div id="st"></div><div id="kn"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
 'use strict';
-const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?25'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
+const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?26'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
 let R; try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(e){visaFel('Webbläsaren kunde inte starta 3D-grafiken: '+e.message); throw e;}
 document.body.prepend(R.domElement); let PR=Math.min(devicePixelRatio||1,1.75); R.setPixelRatio(PR);
 const scen=new THREE.Scene(), kam=new THREE.PerspectiveCamera(50,1,.08,60); scen.background=new THREE.Color(0x1b1613);
@@ -84,6 +84,25 @@ async function manniska(u,egen=''){
   const mix=new THREE.AnimationMixer(rot), A={}; for(const a of j.animations){const sp=[]; for(const c of a.channels){const s=a.samplers[c.sampler], tid=Array.from(G.arr(s.input).a), v=Array.from(G.arr(s.output).a), nm=j.nodes[c.target.node].name; if(c.target.path==='rotation') sp.push(new THREE.QuaternionKeyframeTrack(nm+'.quaternion',tid,v)); else if(c.target.path==='translation'&&nm==='Hips') sp.push(new THREE.VectorKeyframeTrack(nm+'.position',tid,v));} A[a.name]=mix.clipAction(new THREE.AnimationClip(a.name,-1,sp)); A[a.name].play();}
   A.gang.setEffectiveWeight(0); A.dans?.setEffectiveWeight(0); scen.add(rot); const f={rot,mix,A,g:0,tar:[rot.getObjectByName('LeftToeBase'),rot.getObjectByName('RightToeBase'),rot.getObjectByName('LeftFoot'),rot.getObjectByName('RightFoot')]}; figurer.push(f); return f;
 }
+// fotlås (DOT:s metod): foten som bär står kvar på sin punkt i golvet, benet följer med
+const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3(),_u=new THREE.Vector3(),_w=new THREE.Vector3(),_m=new THREE.Vector3(),_q=new THREE.Quaternion(),_r=new THREE.Quaternion(),_f=new THREE.Quaternion();
+function vridV(b,q){ b.parent.getWorldQuaternion(_r); b.quaternion.premultiply(_r).premultiply(q).premultiply(_r.invert()); b.updateMatrixWorld(true); }
+function benIK(L,ox,oz,oy=0){ const [H,K,A]=L; H.getWorldPosition(_a); K.getWorldPosition(_b); A.getWorldPosition(_c); A.getWorldQuaternion(_f); const a=_a.distanceTo(_b), b=_b.distanceTo(_c); _m.copy(_c); _m.x+=ox; _m.z+=oz; _m.y+=oy; _u.subVectors(_m,_a); const d=Math.min(a+b-.0005,Math.max(Math.abs(a-b)+.0005,_u.length())); _u.normalize(); _m.copy(_a).addScaledVector(_u,d);
+  _w.subVectors(_b,_a); _w.addScaledVector(_u,-_w.dot(_u)); if(_w.length()<1e-5) return; _w.normalize(); const l=(a*a-b*b+d*d)/(2*d), h=Math.sqrt(Math.max(0,a*a-l*l)); _w.multiplyScalar(h).addScaledVector(_u,l).normalize(); _b.sub(_a).normalize(); vridV(H,_q.setFromUnitVectors(_b,_w));
+  K.getWorldPosition(_b); A.getWorldPosition(_c); _c.sub(_b).normalize(); _m.sub(_b).normalize(); vridV(K,_q.setFromUnitVectors(_c,_m)); A.parent.getWorldQuaternion(_r); A.quaternion.copy(_r.invert().multiply(_f)); A.updateMatrixWorld(true); }
+const LAS=+(new URLSearchParams(location.search).get('las')??.09); // längsta flytt av foten i meter, 0 = av
+function fotlas(s,dt){
+  if(!s.fl) s.fl=['Left','Right'].map(n=>({L:['UpLeg','Leg','Foot','ToeBase'].map(x=>s.rot.getObjectByName(n+x)),ox:0,oz:0,k:-1,p:[0,0],g:null,h:null}));
+  for(const f of s.fl) if(f.sp) f.sp.forEach((q,i)=>f.L[i].quaternion.copy(q));
+  s.mix.update(dt); if(!LAS||dt<=0) return; s.rot.updateMatrixWorld(true); const fx=Math.sin(P.r), fz=Math.cos(P.r), hopp=s.fx!==undefined&&Math.hypot(P.x-s.fx,P.y-s.fy)>.3; s.fx=P.x; s.fy=P.y;
+  for(const f of s.fl){ if(hopp){f.ox=f.oz=0;f.k=-1;f.g=null;f.st=0;} f.sp=f.L.slice(0,3).map(b=>b.quaternion.clone()); const pt=[f.L[2],f.L[3]].map(b=>{b.getWorldPosition(_a); return [_a.x,_a.y,_a.z,(_a.x-s.rot.position.x)*fx+(_a.z-s.rot.position.z)*fz];}); f.h??=pt.map(p=>p[1]); let k=-1;
+    if(f.g){ const ok=[0,1].map(i=>pt[i][1]-f.h[i]<.018&&Math.abs(pt[i][1]-f.g[i][1])/dt<.2&&(pt[i][3]-f.g[i][3])/dt<.1); k=f.k>=0&&ok[f.k]?f.k:ok[0]&&ok[1]?(pt[0][1]-f.h[0]<pt[1][1]-f.h[1]?0:1):ok[0]?0:ok[1]?1:-1; } f.g=pt;
+    let mx=0,mz=0,fart=.5;
+    // står stilla med foten snett: ett litet justeringssteg, en fot i taget
+    if(P.v>.05) f.st=0; else if(!f.st&&Math.hypot(f.ox,f.oz)>.025&&!s.fl.some(q=>q.st)){ f.st=1e-6; f.fr=[f.ox,f.oz]; }
+    if(f.st){ f.st=Math.min(1,f.st+dt/.32); const e=1-f.st*f.st*(3-2*f.st); f.ox=f.fr[0]*e; f.oz=f.fr[1]*e; f.k=k; f.p=[pt[Math.max(k,0)][0]+f.ox,pt[Math.max(k,0)][2]+f.oz]; benIK(f.L,f.ox,f.oz,.035*Math.sin(Math.PI*f.st)); if(f.st>=1) f.st=0; continue; }
+    if(k>=0){ if(k!==f.k) f.p=[pt[k][0]+f.ox,pt[k][2]+f.oz]; mx=f.p[0]-pt[k][0]; mz=f.p[1]-pt[k][2]; const l=Math.hypot(mx,mz); if(l>LAS){ mx*=LAS/l; mz*=LAS/l; f.p=[pt[k][0]+mx,pt[k][2]+mz]; } fart=1.5; } f.k=k;
+    const dx=mx-f.ox,dz=mz-f.oz,l=Math.hypot(dx,dz),st=Math.min(1,fart*dt/Math.max(l,1e-9)); f.ox+=dx*st; f.oz+=dz*st; if(Math.hypot(f.ox,f.oz)>1e-4) benIK(f.L,f.ox,f.oz); } }
 // styrning
 const tg={}; let joy=null,drag=null,kv=0; const st=el('st'),kn=el('kn'); // kv: kamerans riktning, 0 = in i hallen
 addEventListener('keydown',e=>tg[e.code]=1); addEventListener('keyup',e=>tg[e.code]=0); addEventListener('blur',()=>{for(const k in tg)tg[k]=0;});
@@ -112,7 +131,7 @@ function ruta(nu){
   let ix=(tg.KeyD||0)-(tg.KeyA||0), iy=(tg.KeyW||tg.ArrowUp||0)-(tg.KeyS||tg.ArrowDown||0); if(joy){ix=joy.dx;iy=-joy.dy;} kv+=((tg.ArrowLeft||0)-(tg.ArrowRight||0))*1.8*dt;
   let l=Math.hypot(ix,iy); const vill=l>.12?Math.min(1,l):0; P.f+=(vill*1.45-P.f)*Math.min(1,dt*7); if(vill){const kg=kv+(P.o||0), sx=(-Math.sin(kg)*iy+Math.cos(kg)*ix)/l, sy=(Math.cos(kg)*iy+Math.sin(kg)*ix)/l; let mr=Math.atan2(sx,-sy), d=((mr-P.r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; P.r+=d*Math.min(1,dt*8);}
   const x0=P.x,y0=P.y; if(P.f>.02){const dx=Math.sin(P.r)*P.f*dt, dy=-Math.cos(P.r)*P.f*dt; if(fri(P.x+dx,P.y+dy)){P.x+=dx;P.y+=dy;} else if(fri(P.x+dx,P.y))P.x+=dx; else if(fri(P.x,P.y+dy))P.y+=dy; else P.f*=.8;}
-  const s=spelare; s.rot.position.set(P.x,0,-P.y); s.rot.rotation.y=P.r; const verk=dt>0?Math.hypot(P.x-x0,P.y-y0)/dt:0; P.v=(P.v||0)+(verk-(P.v||0))*Math.min(1,dt*10); const w=Math.min(1,P.v/.7); s.A.gang.setEffectiveWeight(w); s.A.vila.setEffectiveWeight(1-w); if(w>.02&&!P.gar){P.gar=1; s.A.gang.time=.319;} if(w<.01)P.gar=0; s.A.gang.timeScale=P.v/(Math.max(w,.05)*MAN.fart); s.mix.update(dt); for(const f of figurer) if(f.fri) f.mix.update(dt);
+  const s=spelare; s.rot.position.set(P.x,0,-P.y); s.rot.rotation.y=P.r; const verk=dt>0?Math.hypot(P.x-x0,P.y-y0)/dt:0; P.v=(P.v||0)+(verk-(P.v||0))*Math.min(1,dt*10); const w=Math.min(1,P.v/.7); s.A.gang.setEffectiveWeight(w); s.A.vila.setEffectiveWeight(1-w); if(w>.02&&!P.gar){P.gar=1; s.A.gang.time=.319;} if(w<.01)P.gar=0; s.A.gang.timeScale=P.v/(Math.max(w,.05)*MAN.fart); fotlas(s,dt); for(const f of figurer) if(f.fri) f.mix.update(dt);
   const q=U.fig.value; let i=0; const nara=figurer.slice().sort((a,b)=>a.rot.position.distanceToSquared(kam.position)-b.rot.position.distanceToSquared(kam.position));
   nara.forEach((f,nr)=>{ if(i>=24) return; q[i++].set(f.rot.position.x,f.rot.position.z,.84,.46); if(nr<4&&i<=20){ f.rot.updateMatrixWorld(true); for(const t of f.tar){t.getWorldPosition(fv); q[i++].set(fv.x,fv.z,.9*Math.max(0,1-fv.y*4.5),.14);} } }); while(i<24) q[i++].w=0;
   // kameran bakom spelaren, aldrig utanför väggarna
