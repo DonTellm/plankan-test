@@ -6,7 +6,7 @@
 <div id="namn">PLANKAREN<i></i></div><div id="info"></div><div id="ladda">Laddar hallen …<br><b id="proc">0 %</b></div><div id="st"></div><div id="kn"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
 'use strict';
-const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?16'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
+const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?17'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
 let R; try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(e){visaFel('Webbläsaren kunde inte starta 3D-grafiken: '+e.message); throw e;}
 document.body.prepend(R.domElement); let PR=Math.min(devicePixelRatio||1,1.75); R.setPixelRatio(PR);
 const scen=new THREE.Scene(), kam=new THREE.PerspectiveCamera(50,1,.08,60); scen.background=new THREE.Color(0x1b1613);
@@ -43,7 +43,7 @@ const YTA={
    float sk=1.; for(int i=0;i<24;i++){ if(fig[i].w<=0.) continue; vec2 d=q.xz-fig[i].xy; sk*=1.-fig[i].z*exp(-dot(d,d)/(fig[i].w*fig[i].w)); }
    vec3 l=L2(texture2D(b,v).rgb)*sk; float g=dot(bas,vec3(.33)); vec3 r=reflect(-e,normalize(vec3((g-.16)*.03,1.,(g-.16)*.03)));
    ut=bas*l+1.7*spegel(q,r,2.6+g*3.)*fre(e.y,.04)*mix(.45,1.,sk);`,
- tak:`ut=vec3(.73,.66,.56)*L2(texture2D(b,v).rgb);`,
+ tak:`ut=vec3(.68,.62,.54)*L2(texture2D(b,v).rgb);`,
  kakel:`vec3 e=normalize(cameraPosition-q), N=normalize(n); vec3 t=texture2D(c,v).rgb; vec2 k=vec2(v.x,1.-v.y); vec3 px=dFdx(q),py=dFdy(q); vec2 kx=dFdx(k),ky=dFdy(k); vec3 A=cross(py,N),B=cross(N,px); vec3 T=A*kx.x+B*ky.x, U=A*kx.y+B*ky.y; float im=inversesqrt(max(dot(T,T),dot(U,U))); vec2 m=t.xy*2.-1.; m*=1.-smoothstep(5.,16.,distance(q,cameraPosition))*.6;
    N=normalize(T*im*m.x+U*im*m.y+N); if(dot(N,e)<0.) N=normalize(n);
    ut=S(texture2D(a,v).rgb)*vec3(.90,1.,1.08)*L2(texture2D(b,w).rgb)+spegel(q,reflect(-e,N),t.z*7.+.3)*fre(dot(N,e),.065)*(1.-t.z*.8);`,
@@ -55,19 +55,19 @@ const YTA={
 const U={rum:{value:null},lut:{value:null},fig:{value:Array.from({length:24},()=>new THREE.Vector4())},band:{value:[]}};
 function yta(k,a,b,c){ return new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:{...U,a:{value:a},b:{value:b},c:{value:c}},vertexShader:VS.replace(/varying/g,'out').replace(/attribute/g,'in'),fragmentShader:'precision highp float; out vec4 farg;\n'+(HUV.replace(/varying/g,'in')+GEM+`void main(){ vec3 ut; ${YTA[k]} farg=vec4(film(ut),1.); }`).replace(/texture2D/g,'texture'),side:k==='prylar'||k==='blad'||k==='tak'||k==='berg'?THREE.DoubleSide:THREE.FrontSide}); }
 // människor: skelettfigur i samma ljus som golvet de står på
-const VS_M=`out vec2 v; out vec3 n,q;
+const VS_M=`out vec2 v; out vec3 n,q,bo;
 #include <common>
 #include <skinning_pars_vertex>
-void main(){ v=uv;
+void main(){ v=uv; bo=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;
 #include <beginnormal_vertex>
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #include <begin_vertex>
 #include <skinning_vertex>
  vec4 o=modelMatrix*vec4(transformed,1.); q=o.xyz; n=normalize(mat3(modelMatrix)*objectNormal); gl_Position=projectionMatrix*viewMatrix*o; }`;
-const FS_M=`precision highp float; in vec2 v; in vec3 n,q; out vec4 farg; uniform sampler2D a,b,c,gl; `+GEM.replace(/texture2D/g,'texture')+`
+const FS_M=`precision highp float; in vec2 v; in vec3 n,q,bo; out vec4 farg; uniform sampler2D a,b,c,gl; `+GEM.replace(/texture2D/g,'texture')+`
 void main(){ vec3 e=normalize(cameraPosition-q),N=normalize(n); vec3 t=texture(b,v).xyz*2.-1.; vec2 k=vec2(v.x,1.-v.y); vec3 px=dFdx(q),py=dFdy(q); vec2 kx=dFdx(k),ky=dFdy(k); vec3 A=cross(py,N),B=cross(N,px),T=A*kx.x+B*ky.x,W=A*kx.y+B*ky.y; float im=inversesqrt(max(max(dot(T,T),dot(W,W)),1e-12)); N=normalize(T*im*t.x+W*im*t.y+N*t.z);
-  vec3 bas=S(texture(a,v).rgb); float ro=texture(c,v).g; vec3 g=L2(texture(gl,vec2((q.x+14.)/30.,1.-(-q.z+3.)/29.)).rgb); g=mix(g,vec3(dot(g,vec3(.3,.6,.1))),.55);
+  vec3 bas=S(texture(a,v).rgb); float ro=texture(c,v).g; vec2 gp=mix(bo.xz,q.xz,.3); vec3 g=L2(texture(gl,vec2((gp.x+14.)/30.,1.-(-gp.y+3.)/29.)).rgb); g=mix(g,vec3(dot(g,vec3(.3,.6,.1))),.55);
   vec3 om=himmel(N,7.), me=himmel(vec3(0.,0.,1.),9.); float u=N.y*.5+.5; vec3 L=g*mix(vec3(.30,.27,.25),vec3(.95),u*u)*(.55+.45*clamp(om/me,0.,2.5)); L*=mix(.72,1.,smoothstep(0.,.9,q.y));
   vec3 K=normalize(vec3(-.45,.8,-.5)); L+=g*vec3(.55,.48,.40)*max(dot(N,K),0.);
   vec3 ut=bas*L+spegel(q,reflect(-e,N),3.+ro*4.)*fre(dot(N,e),.035)*(1.-ro*.6)*.8; farg=vec4(film(ut),1.); }`;
