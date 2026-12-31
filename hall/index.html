@@ -6,7 +6,7 @@
 <div id="namn">PLANKAREN<i></i></div><div id="info"></div><div id="ladda">Laddar hallen …<br><b id="proc">0 %</b></div><div id="st"></div><div id="kn"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
 'use strict';
-const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?27'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
+const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?28'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
 let R; try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(e){visaFel('Webbläsaren kunde inte starta 3D-grafiken: '+e.message); throw e;}
 document.body.prepend(R.domElement); let PR=Math.min(devicePixelRatio||1,1.75); R.setPixelRatio(PR);
 const scen=new THREE.Scene(), kam=new THREE.PerspectiveCamera(50,1,.08,60); scen.background=new THREE.Color(0x1b1613);
@@ -87,24 +87,38 @@ async function manniska(u,egen=''){
 // fotlås (DOT:s metod): foten som bär står kvar på sin punkt i golvet, benet följer med
 const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3(),_u=new THREE.Vector3(),_w=new THREE.Vector3(),_m=new THREE.Vector3(),_q=new THREE.Quaternion(),_r=new THREE.Quaternion(),_f=new THREE.Quaternion();
 function vridV(b,q){ b.parent.getWorldQuaternion(_r); b.quaternion.premultiply(_r).premultiply(q).premultiply(_r.invert()); b.updateMatrixWorld(true); }
-function benIK(L,ox,oz,oy=0){ const [H,K,A]=L; H.getWorldPosition(_a); K.getWorldPosition(_b); A.getWorldPosition(_c); A.getWorldQuaternion(_f); const a=_a.distanceTo(_b), b=_b.distanceTo(_c); _m.copy(_c); _m.x+=ox; _m.z+=oz; _m.y+=oy; _u.subVectors(_m,_a); const d=Math.min(a+b-.0005,Math.max(Math.abs(a-b)+.0005,_u.length())); _u.normalize(); _m.copy(_a).addScaledVector(_u,d);
+const _Y=new THREE.Vector3(0,1,0),_y=new THREE.Quaternion();
+function benIK(L,ox,oz,oy=0,yr=0){ const [H,K,A]=L; H.getWorldPosition(_a); K.getWorldPosition(_b); A.getWorldPosition(_c); A.getWorldQuaternion(_f); if(yr) _f.premultiply(_y.setFromAxisAngle(_Y,yr)); const a=_a.distanceTo(_b), b=_b.distanceTo(_c); _m.copy(_c); _m.x+=ox; _m.z+=oz; _m.y+=oy; _u.subVectors(_m,_a); const d=Math.min(a+b-.0005,Math.max(Math.abs(a-b)+.0005,_u.length())); _u.normalize(); _m.copy(_a).addScaledVector(_u,d);
   _w.subVectors(_b,_a); _w.addScaledVector(_u,-_w.dot(_u)); if(_w.length()<1e-5) return; _w.normalize(); const l=(a*a-b*b+d*d)/(2*d), h=Math.sqrt(Math.max(0,a*a-l*l)); _w.multiplyScalar(h).addScaledVector(_u,l).normalize(); _b.sub(_a).normalize(); vridV(H,_q.setFromUnitVectors(_b,_w));
   K.getWorldPosition(_b); A.getWorldPosition(_c); _c.sub(_b).normalize(); _m.sub(_b).normalize(); vridV(K,_q.setFromUnitVectors(_c,_m)); A.parent.getWorldQuaternion(_r); A.quaternion.copy(_r.invert().multiply(_f)); A.updateMatrixWorld(true); }
+function sulpunkter(s){ // DOT:s idé: bara de punkter som kan bli lägst behöver räknas
+  const m=s.rot.getObjectByProperty('isSkinnedMesh',true), g=m.geometry, po=g.attributes.position, si=g.attributes.skinIndex, sw=g.attributes.skinWeight, nm=m.skeleton.bones.map(b=>b.name), v=new THREE.Vector3(); s.sula={m,ix:[]};
+  for(const sd of ['Left','Right']){ const P_=[[],[]]; for(let i=0;i<po.count;i++){ let w=0,t=0; for(const c of ['X','Y','Z','W']){ const n=nm[si['get'+c](i)], x=sw['get'+c](i); if(n===sd+'Foot')w+=x; else if(n===sd+'ToeBase')t+=x; } if(w+t<=.55) continue; m.boneTransform(i,v.fromBufferAttribute(po,i)).applyMatrix4(m.matrixWorld); P_[t>w?1:0].push([i,v.x,v.y,v.z]); }
+    const val=new Set(); for(const Q of P_) if(Q.length) for(let l=0;l<=3;l++) for(let k=0;k<(l?14:1);k++){ const lu=l*.33, a=k/14*6.2832, dx=Math.sin(lu)*Math.cos(a), dy=-Math.cos(lu), dz=Math.sin(lu)*Math.sin(a); let bb=-1e9,bi=0; for(const q of Q){ const d=q[1]*dx+q[2]*dy+q[3]*dz; if(d>bb){bb=d;bi=q[0];} } val.add(bi); }
+    s.sula.ix.push([...val]); } }
+function marklyft(s){ const {m,ix}=s.sula, po=m.geometry.attributes.position; s.fl.forEach((f,j)=>{ for(let v=0;v<2;v++){ let y=1; for(const i of ix[j]) y=Math.min(y,m.boneTransform(i,_w.fromBufferAttribute(po,i)).applyMatrix4(m.matrixWorld).y); if(y>=.0002) break; benIK(f.L,0,0,Math.min(.05,.0004-y)); } }); }
+const vink=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const LAS=+(new URLSearchParams(location.search).get('las')??.09); // längsta flytt av foten i meter, 0 = av
+function nyttSteg(d,sv){ const v=Math.max(-.8,Math.min(.8,d)); P.piv={t:0,e:0,r0:P.r,r1:P.r+v,sv:sv??(d>0?0:1),a:[]}; } // vänder på stället med steg, 45 grader i taget
 function fotlas(s,dt){
   if(!s.fl) s.fl=['Left','Right'].map(n=>({L:['UpLeg','Leg','Foot','ToeBase'].map(x=>s.rot.getObjectByName(n+x)),ox:0,oz:0,k:-1,p:[0,0],g:null,h:null}));
   for(const f of s.fl) if(f.sp) f.sp.forEach((q,i)=>f.L[i].quaternion.copy(q));
   s.hv??=['neck','Head'].map(n=>s.rot.getObjectByName(n)).filter(Boolean); if(s.hq) s.hv.forEach((o,i)=>o.quaternion.copy(s.hq[i]));
-  s.mix.update(dt); s.hq=s.hv.map(o=>o.quaternion.clone()); if(Math.abs(P.blick||0)>.004){ s.rot.updateMatrixWorld(true); for(const o of s.hv) vridV(o,_q.setFromAxisAngle(_m.set(0,1,0),P.blick*.5)); }
+  s.mix.update(dt); if(!s.sula){ s.rot.updateMatrixWorld(true); sulpunkter(s); } s.hq=s.hv.map(o=>o.quaternion.clone()); if(Math.abs(P.blick||0)>.004){ s.rot.updateMatrixWorld(true); for(const o of s.hv) vridV(o,_q.setFromAxisAngle(_m.set(0,1,0),P.blick*.5)); }
   if(!LAS||dt<=0) return; s.rot.updateMatrixWorld(true); const fx=Math.sin(P.r), fz=Math.cos(P.r), hopp=s.fx!==undefined&&Math.hypot(P.x-s.fx,P.y-s.fy)>.3; s.fx=P.x; s.fy=P.y;
-  for(const f of s.fl){ if(hopp){f.ox=f.oz=0;f.k=-1;f.g=null;f.st=0;} f.sp=f.L.slice(0,3).map(b=>b.quaternion.clone()); const pt=[f.L[2],f.L[3]].map(b=>{b.getWorldPosition(_a); return [_a.x,_a.y,_a.z,(_a.x-s.rot.position.x)*fx+(_a.z-s.rot.position.z)*fz];}); f.h??=pt.map(p=>p[1]); let k=-1;
+  if(P.piv){ const p=P.piv, e=p.e; s.fl.forEach((f,i)=>{ f.sp=f.L.slice(0,3).map(b=>b.quaternion.clone()); f.L[2].getWorldPosition(_a); const ax=_a.x,az=_a.z; let mx,mz,my=0,yw;
+      if(!p.a[i]) p.a[i]=[ax+f.ox,az+f.oz,P.r+(f.yr||0)];
+      const A_=p.a[i]; if(i===p.sv){ const c=Math.cos(p.r1-P.r), n=Math.sin(p.r1-P.r), rx=ax-s.rot.position.x, rz=az-s.rot.position.z, nx=s.rot.position.x+rx*c+rz*n, nz=s.rot.position.z-rx*n+rz*c; mx=A_[0]+(nx-A_[0])*e; mz=A_[1]+(nz-A_[1])*e; my=.035*Math.sin(Math.PI*p.t); yw=A_[2]+(p.r1-A_[2])*e; } else { mx=A_[0]; mz=A_[1]; yw=A_[2]; }
+      f.ox=mx-ax; f.oz=mz-az; f.yr=yw-P.r; f.k=-1; f.g=null; f.st=0; benIK(f.L,f.ox,f.oz,my,f.yr); }); marklyft(s); return; }
+  for(const f of s.fl){ if(hopp){f.yr=0;f.ox=f.oz=0;f.k=-1;f.g=null;f.st=0;} f.sp=f.L.slice(0,3).map(b=>b.quaternion.clone()); const pt=[f.L[2],f.L[3]].map(b=>{b.getWorldPosition(_a); return [_a.x,_a.y,_a.z,(_a.x-s.rot.position.x)*fx+(_a.z-s.rot.position.z)*fz];}); f.h??=pt.map(p=>p[1]); let k=-1;
     if(f.g){ const ok=[0,1].map(i=>pt[i][1]-f.h[i]<.018&&Math.abs(pt[i][1]-f.g[i][1])/dt<.2&&(pt[i][3]-f.g[i][3])/dt<.1); k=f.k>=0&&ok[f.k]?f.k:ok[0]&&ok[1]?(pt[0][1]-f.h[0]<pt[1][1]-f.h[1]?0:1):ok[0]?0:ok[1]?1:-1; } f.g=pt;
     let mx=0,mz=0,fart=.5;
     // står stilla med foten snett: ett litet justeringssteg, en fot i taget
-    if(P.v>.05) f.st=0; else if(!f.st&&Math.hypot(f.ox,f.oz)>.025&&!s.fl.some(q=>q.st)){ f.st=1e-6; f.fr=[f.ox,f.oz]; }
-    if(f.st){ f.st=Math.min(1,f.st+dt/.32); const e=1-f.st*f.st*(3-2*f.st); f.ox=f.fr[0]*e; f.oz=f.fr[1]*e; f.k=k; f.p=[pt[Math.max(k,0)][0]+f.ox,pt[Math.max(k,0)][2]+f.oz]; benIK(f.L,f.ox,f.oz,.035*Math.sin(Math.PI*f.st)); if(f.st>=1) f.st=0; continue; }
+    if(P.v>.05) f.st=0; else if(!f.st&&(Math.hypot(f.ox,f.oz)>.025||Math.abs(f.yr||0)>.08)&&!s.fl.some(q=>q.st)){ f.st=1e-6; f.fr=[f.ox,f.oz,f.yr||0]; }
+    if(f.st){ f.st=Math.min(1,f.st+dt/.32); const e=1-f.st*f.st*(3-2*f.st); f.ox=f.fr[0]*e; f.oz=f.fr[1]*e; f.yr=f.fr[2]*e; f.k=k; f.p=[pt[Math.max(k,0)][0]+f.ox,pt[Math.max(k,0)][2]+f.oz]; benIK(f.L,f.ox,f.oz,.035*Math.sin(Math.PI*f.st),f.yr); if(f.st>=1) f.st=0; continue; }
     if(k>=0){ if(k!==f.k) f.p=[pt[k][0]+f.ox,pt[k][2]+f.oz]; mx=f.p[0]-pt[k][0]; mz=f.p[1]-pt[k][2]; const l=Math.hypot(mx,mz); if(l>LAS){ mx*=LAS/l; mz*=LAS/l; f.p=[pt[k][0]+mx,pt[k][2]+mz]; } fart=1.5; } f.k=k;
-    const dx=mx-f.ox,dz=mz-f.oz,l=Math.hypot(dx,dz),st=Math.min(1,fart*dt/Math.max(l,1e-9)); f.ox+=dx*st; f.oz+=dz*st; if(Math.hypot(f.ox,f.oz)>1e-4) benIK(f.L,f.ox,f.oz); } }
+    const dx=mx-f.ox,dz=mz-f.oz,l=Math.hypot(dx,dz),st=Math.min(1,fart*dt/Math.max(l,1e-9)); f.ox+=dx*st; f.oz+=dz*st; if(P.v>.05&&f.yr) f.yr-=Math.sign(f.yr)*Math.min(Math.abs(f.yr),dt*(k>=0?2:9)); if(Math.hypot(f.ox,f.oz)>1e-4||f.yr) benIK(f.L,f.ox,f.oz,0,f.yr||0); }
+  marklyft(s); }
 // styrning
 const tg={}; let joy=null,drag=null,kv=0; const st=el('st'),kn=el('kn'); // kv: kamerans riktning, 0 = in i hallen
 addEventListener('keydown',e=>tg[e.code]=1); addEventListener('keyup',e=>tg[e.code]=0); addEventListener('blur',()=>{for(const k in tg)tg[k]=0;});
@@ -131,8 +145,9 @@ let senast=0,tider=[],nInfo=0; const HACK=[], HIST=new Uint32Array(1000), hela=p
 function ruta(nu){
   requestAnimationFrame(ruta); const rd=nu-senast, dt=Math.min(.05,rd/1000); senast=nu; if(rd>0&&!document.hidden){ if(rd>1000)S0.stopp=(S0.stopp||0)+1; HIST[Math.min(999,rd*4|0)]++; S0.max=Math.max(S0.max||0,rd); if(rd>50&&HACK.length<200)HACK.push([+((nu-S0.start)/1000).toFixed(1),Math.round(rd)]);  if(!S0.start)S0.start=nu; tider.push(rd); if(tider.length>36000)tider.shift(); S0.n++; if(rd>17.5)S0.over++; }
   let ix=(tg.KeyD||0)-(tg.KeyA||0), iy=(tg.KeyW||tg.ArrowUp||0)-(tg.KeyS||tg.ArrowDown||0); if(joy){ix=joy.dx;iy=-joy.dy;} kv+=((tg.ArrowLeft||0)-(tg.ArrowRight||0))*1.8*dt;
-  let l=Math.hypot(ix,iy); const vill=l>.12?Math.min(1,l):0; let svang=0; if(vill){const kg=kv+(P.o||0), sx=(-Math.sin(kg)*iy+Math.cos(kg)*ix)/l, sy=(Math.cos(kg)*iy+Math.sin(kg)*ix)/l; let mr=Math.atan2(sx,-sy), d=((mr-P.r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; svang=d; P.rv=(P.rv||0)+(Math.max(-6.5,Math.min(6.5,d*8))-(P.rv||0))*Math.min(1,dt*18); P.r+=Math.abs(P.rv*dt)>Math.abs(d)&&P.rv*d>0?d:P.rv*dt;} else P.rv=0;
-  P.f+=(vill*1.45*Math.max(.22,Math.cos(Math.min(1.5,Math.abs(svang)*.8)))-P.f)*Math.min(1,dt*(Math.abs(svang)>.8?11:7)); P.blick=(P.blick||0)+(Math.max(-.75,Math.min(.75,svang*.6))-(P.blick||0))*Math.min(1,dt*12); // bromsar i tvära svängar, huvudet vänder först
+  let l=Math.hypot(ix,iy); const vill=l>.12?Math.min(1,l):0; let svang=0; if(vill){const kg=kv+(P.o||0), sx=(-Math.sin(kg)*iy+Math.cos(kg)*ix)/l, sy=(Math.cos(kg)*iy+Math.sin(kg)*ix)/l; let mr=Math.atan2(sx,-sy), d=((mr-P.r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; svang=d; if(LAS&&!P.piv&&(P.v||0)<.35&&Math.abs(d)>.85&&spelare?.fl) nyttSteg(d); if(!P.piv){ P.rv=(P.rv||0)+(Math.max(-6.5,Math.min(6.5,d*8))-(P.rv||0))*Math.min(1,dt*18); P.r+=Math.abs(P.rv*dt)>Math.abs(d)&&P.rv*d>0?d:P.rv*dt; } } else P.rv=0;
+  if(P.piv){ const p=P.piv; p.t=Math.min(1,p.t+dt/.2); p.e=p.t*p.t*(3-2*p.t); P.r=p.r0+(p.r1-p.r0)*p.e; P.f=0; P.rv=0; if(p.klar){ P.piv=null; if(vill&&Math.abs(svang)>.85) nyttSteg(svang,1-p.sv); } else if(p.t>=1) p.klar=1; }
+  P.f+=((P.piv?0:vill)*1.45*Math.max(.22,Math.cos(Math.min(1.5,Math.abs(svang)*.8)))-P.f)*Math.min(1,dt*(Math.abs(svang)>.8?11:7)); P.blick=(P.blick||0)+(Math.max(-.75,Math.min(.75,svang*.6))-(P.blick||0))*Math.min(1,dt*12); // bromsar i tvära svängar, huvudet vänder först
   const x0=P.x,y0=P.y; if(P.f>.02){const dx=Math.sin(P.r)*P.f*dt, dy=-Math.cos(P.r)*P.f*dt; if(fri(P.x+dx,P.y+dy)){P.x+=dx;P.y+=dy;} else if(fri(P.x+dx,P.y))P.x+=dx; else if(fri(P.x,P.y+dy))P.y+=dy; else P.f*=.8;}
   const s=spelare; s.rot.position.set(P.x,0,-P.y); s.rot.rotation.y=P.r; const verk=dt>0?Math.hypot(P.x-x0,P.y-y0)/dt:0; P.v=(P.v||0)+(verk-(P.v||0))*Math.min(1,dt*10); const w=Math.min(1,P.v/.7); s.A.gang.setEffectiveWeight(w); s.A.vila.setEffectiveWeight(1-w); if(w>.02&&!P.gar){P.gar=1; s.A.gang.time=.319;} if(w<.01)P.gar=0; s.A.gang.timeScale=P.v/(Math.max(w,.05)*MAN.fart); fotlas(s,dt); for(const f of figurer) if(f.fri) f.mix.update(dt);
   const q=U.fig.value; let i=0; const nara=figurer.slice().sort((a,b)=>a.rot.position.distanceToSquared(kam.position)-b.rot.position.distanceToSquared(kam.position));
