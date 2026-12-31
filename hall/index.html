@@ -6,7 +6,7 @@
 <div id="namn">PLANKAREN<i></i></div><div id="info"></div><div id="ladda">Laddar hallen …<br><b id="proc">0 %</b></div><div id="st"></div><div id="kn"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
 'use strict';
-const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?26'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
+const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?27'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
 let R; try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(e){visaFel('Webbläsaren kunde inte starta 3D-grafiken: '+e.message); throw e;}
 document.body.prepend(R.domElement); let PR=Math.min(devicePixelRatio||1,1.75); R.setPixelRatio(PR);
 const scen=new THREE.Scene(), kam=new THREE.PerspectiveCamera(50,1,.08,60); scen.background=new THREE.Color(0x1b1613);
@@ -94,7 +94,9 @@ const LAS=+(new URLSearchParams(location.search).get('las')??.09); // längsta f
 function fotlas(s,dt){
   if(!s.fl) s.fl=['Left','Right'].map(n=>({L:['UpLeg','Leg','Foot','ToeBase'].map(x=>s.rot.getObjectByName(n+x)),ox:0,oz:0,k:-1,p:[0,0],g:null,h:null}));
   for(const f of s.fl) if(f.sp) f.sp.forEach((q,i)=>f.L[i].quaternion.copy(q));
-  s.mix.update(dt); if(!LAS||dt<=0) return; s.rot.updateMatrixWorld(true); const fx=Math.sin(P.r), fz=Math.cos(P.r), hopp=s.fx!==undefined&&Math.hypot(P.x-s.fx,P.y-s.fy)>.3; s.fx=P.x; s.fy=P.y;
+  s.hv??=['neck','Head'].map(n=>s.rot.getObjectByName(n)).filter(Boolean); if(s.hq) s.hv.forEach((o,i)=>o.quaternion.copy(s.hq[i]));
+  s.mix.update(dt); s.hq=s.hv.map(o=>o.quaternion.clone()); if(Math.abs(P.blick||0)>.004){ s.rot.updateMatrixWorld(true); for(const o of s.hv) vridV(o,_q.setFromAxisAngle(_m.set(0,1,0),P.blick*.5)); }
+  if(!LAS||dt<=0) return; s.rot.updateMatrixWorld(true); const fx=Math.sin(P.r), fz=Math.cos(P.r), hopp=s.fx!==undefined&&Math.hypot(P.x-s.fx,P.y-s.fy)>.3; s.fx=P.x; s.fy=P.y;
   for(const f of s.fl){ if(hopp){f.ox=f.oz=0;f.k=-1;f.g=null;f.st=0;} f.sp=f.L.slice(0,3).map(b=>b.quaternion.clone()); const pt=[f.L[2],f.L[3]].map(b=>{b.getWorldPosition(_a); return [_a.x,_a.y,_a.z,(_a.x-s.rot.position.x)*fx+(_a.z-s.rot.position.z)*fz];}); f.h??=pt.map(p=>p[1]); let k=-1;
     if(f.g){ const ok=[0,1].map(i=>pt[i][1]-f.h[i]<.018&&Math.abs(pt[i][1]-f.g[i][1])/dt<.2&&(pt[i][3]-f.g[i][3])/dt<.1); k=f.k>=0&&ok[f.k]?f.k:ok[0]&&ok[1]?(pt[0][1]-f.h[0]<pt[1][1]-f.h[1]?0:1):ok[0]?0:ok[1]?1:-1; } f.g=pt;
     let mx=0,mz=0,fart=.5;
@@ -129,7 +131,8 @@ let senast=0,tider=[],nInfo=0; const HACK=[], HIST=new Uint32Array(1000), hela=p
 function ruta(nu){
   requestAnimationFrame(ruta); const rd=nu-senast, dt=Math.min(.05,rd/1000); senast=nu; if(rd>0&&!document.hidden){ if(rd>1000)S0.stopp=(S0.stopp||0)+1; HIST[Math.min(999,rd*4|0)]++; S0.max=Math.max(S0.max||0,rd); if(rd>50&&HACK.length<200)HACK.push([+((nu-S0.start)/1000).toFixed(1),Math.round(rd)]);  if(!S0.start)S0.start=nu; tider.push(rd); if(tider.length>36000)tider.shift(); S0.n++; if(rd>17.5)S0.over++; }
   let ix=(tg.KeyD||0)-(tg.KeyA||0), iy=(tg.KeyW||tg.ArrowUp||0)-(tg.KeyS||tg.ArrowDown||0); if(joy){ix=joy.dx;iy=-joy.dy;} kv+=((tg.ArrowLeft||0)-(tg.ArrowRight||0))*1.8*dt;
-  let l=Math.hypot(ix,iy); const vill=l>.12?Math.min(1,l):0; P.f+=(vill*1.45-P.f)*Math.min(1,dt*7); if(vill){const kg=kv+(P.o||0), sx=(-Math.sin(kg)*iy+Math.cos(kg)*ix)/l, sy=(Math.cos(kg)*iy+Math.sin(kg)*ix)/l; let mr=Math.atan2(sx,-sy), d=((mr-P.r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; P.r+=d*Math.min(1,dt*8);}
+  let l=Math.hypot(ix,iy); const vill=l>.12?Math.min(1,l):0; let svang=0; if(vill){const kg=kv+(P.o||0), sx=(-Math.sin(kg)*iy+Math.cos(kg)*ix)/l, sy=(Math.cos(kg)*iy+Math.sin(kg)*ix)/l; let mr=Math.atan2(sx,-sy), d=((mr-P.r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; svang=d; P.rv=(P.rv||0)+(Math.max(-6.5,Math.min(6.5,d*8))-(P.rv||0))*Math.min(1,dt*18); P.r+=Math.abs(P.rv*dt)>Math.abs(d)&&P.rv*d>0?d:P.rv*dt;} else P.rv=0;
+  P.f+=(vill*1.45*Math.max(.22,Math.cos(Math.min(1.5,Math.abs(svang)*.8)))-P.f)*Math.min(1,dt*(Math.abs(svang)>.8?11:7)); P.blick=(P.blick||0)+(Math.max(-.75,Math.min(.75,svang*.6))-(P.blick||0))*Math.min(1,dt*12); // bromsar i tvära svängar, huvudet vänder först
   const x0=P.x,y0=P.y; if(P.f>.02){const dx=Math.sin(P.r)*P.f*dt, dy=-Math.cos(P.r)*P.f*dt; if(fri(P.x+dx,P.y+dy)){P.x+=dx;P.y+=dy;} else if(fri(P.x+dx,P.y))P.x+=dx; else if(fri(P.x,P.y+dy))P.y+=dy; else P.f*=.8;}
   const s=spelare; s.rot.position.set(P.x,0,-P.y); s.rot.rotation.y=P.r; const verk=dt>0?Math.hypot(P.x-x0,P.y-y0)/dt:0; P.v=(P.v||0)+(verk-(P.v||0))*Math.min(1,dt*10); const w=Math.min(1,P.v/.7); s.A.gang.setEffectiveWeight(w); s.A.vila.setEffectiveWeight(1-w); if(w>.02&&!P.gar){P.gar=1; s.A.gang.time=.319;} if(w<.01)P.gar=0; s.A.gang.timeScale=P.v/(Math.max(w,.05)*MAN.fart); fotlas(s,dt); for(const f of figurer) if(f.fri) f.mix.update(dt);
   const q=U.fig.value; let i=0; const nara=figurer.slice().sort((a,b)=>a.rot.position.distanceToSquared(kam.position)-b.rot.position.distanceToSquared(kam.position));
