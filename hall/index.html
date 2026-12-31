@@ -6,7 +6,7 @@
 <div id="namn">PLANKAREN<i></i></div><div id="info"></div><div id="ladda">Laddar hallen …<br><b id="proc">0 %</b></div><div id="st"></div><div id="kn"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
 'use strict';
-const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?7'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
+const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?9'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
 let R; try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(e){visaFel('Webbläsaren kunde inte starta 3D-grafiken: '+e.message); throw e;}
 document.body.prepend(R.domElement); let PR=Math.min(devicePixelRatio||1,1.75); R.setPixelRatio(PR);
 const scen=new THREE.Scene(), kam=new THREE.PerspectiveCamera(50,1,.08,60); scen.background=new THREE.Color(0x1b1613);
@@ -20,8 +20,9 @@ const tex=(n,o={})=>new Promise((ja,nej)=>TL.load('t/'+n+VER,t=>{t.flipY=false; 
 async function glb(u){
   const r=await fetch(u+VER); if(!r.ok) throw new Error(u+' '+r.status); const b=await r.arrayBuffer(), d=new DataView(b), n=d.getUint32(12,true), j=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,n))), bas=28+n; steg();
   const TY={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}, ST={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
-  const arr=i=>{const a=j.accessors[i], v=j.bufferViews[a.bufferView], T=TY[a.componentType], s=ST[a.type]; return {a:new T(b.slice(bas+(v.byteOffset||0)+(a.byteOffset||0),bas+(v.byteOffset||0)+(a.byteOffset||0)+a.count*s*T.BYTES_PER_ELEMENT)),s,n:!!a.normalized};};
-  const geo=m=>{const p=m.primitives[0], g=new THREE.BufferGeometry(), N={POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv',TEXCOORD_1:'uv2',COLOR_0:'sken',JOINTS_0:'skinIndex',WEIGHTS_0:'skinWeight'}; for(const k in p.attributes) if(N[k]){const x=arr(p.attributes[k]); g.setAttribute(N[k],new THREE.BufferAttribute(x.a,x.s,x.n));} g.setIndex(new THREE.BufferAttribute(arr(p.indices).a,1)); return g;};
+  const arr=i=>{const a=j.accessors[i], v=j.bufferViews[a.bufferView], T=TY[a.componentType], s=ST[a.type], z=T.BYTES_PER_ELEMENT, o=bas+(v.byteOffset||0)+(a.byteOffset||0), st=v.byteStride||s*z; if(!T) throw new Error('okänd taltyp '+a.componentType);
+    if(st===s*z) return {a:new T(b.slice(o,o+a.count*s*z)),s,n:!!a.normalized}; const ut=new Uint8Array(a.count*s*z), in_=new Uint8Array(b); for(let k=0;k<a.count;k++) ut.set(in_.subarray(o+k*st,o+k*st+s*z),k*s*z); return {a:new T(ut.buffer),s,n:!!a.normalized};};
+  const geo=(m,del=0)=>{const p=m.primitives[del], g=new THREE.BufferGeometry(), N={POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv',TEXCOORD_1:'uv2',COLOR_0:'sken',JOINTS_0:'skinIndex',WEIGHTS_0:'skinWeight'}; for(const k in p.attributes) if(N[k]){const x=arr(p.attributes[k]); g.setAttribute(N[k],new THREE.BufferAttribute(x.a,x.s,x.n));} g.setIndex(new THREE.BufferAttribute(arr(p.indices).a,1)); return g;};
   const bild=i=>{const v=j.bufferViews[j.images[j.textures[i].source??j.textures[i].extensions.EXT_texture_webp.source].bufferView], url=URL.createObjectURL(new Blob([new Uint8Array(b,bas+(v.byteOffset||0),v.byteLength)],{type:'image/webp'})); return new Promise((ja,nej)=>TL.load(url,t=>{t.flipY=false; t.anisotropy=4; URL.revokeObjectURL(url); ja(t);},undefined,()=>nej(new Error('figurens bild'))));};
   return {j,arr,geo,bild};
 }
@@ -72,12 +73,13 @@ void main(){ vec3 e=normalize(cameraPosition-q),N=normalize(n); vec3 t=texture(b
   vec3 ut=bas*L+spegel(q,reflect(-e,N),3.+ro*4.)*fre(dot(N,e),.035)*(1.-ro*.6)*.8; farg=vec4(film(ut),1.); }`;
 let spelare=null, MAN; const figurer=[];
 async function manniska(u){
-  const G=await glb(u), j=G.j, [t0,t1,t2]=await Promise.all([G.bild(j.materials[0].pbrMetallicRoughness.baseColorTexture.index),G.bild(j.materials[0].normalTexture.index),G.bild(j.materials[0].pbrMetallicRoughness.metallicRoughnessTexture.index)]);
+  const G=await glb(u), j=G.j, bilder={}, bi=i=>bilder[i]??=G.bild(i);
   const led=new Set(j.skins[0].joints), N=j.nodes.map((x,i)=>{const o=led.has(i)?new THREE.Bone():new THREE.Object3D(); o.name=x.name; if(x.translation)o.position.fromArray(x.translation); if(x.rotation)o.quaternion.fromArray(x.rotation); if(x.scale)o.scale.fromArray(x.scale); return o;}); j.nodes.forEach((x,i)=>(x.children||[]).forEach(c=>N[i].add(N[c])));
-  const rot=new THREE.Group(); j.scenes[0].nodes.forEach(i=>rot.add(N[i])); const mi=j.nodes.findIndex(x=>x.skin!==undefined);
-  const mat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,skinning:true,side:THREE.DoubleSide,uniforms:{...U,a:{value:t0},b:{value:t1},c:{value:t2},gl:{value:U.gl}},vertexShader:VS_M,fragmentShader:FS_M});
-  const m=new THREE.SkinnedMesh(G.geo(j.meshes[j.nodes[mi].mesh]),mat); m.frustumCulled=false; rot.add(m); rot.updateMatrixWorld(true);
-  const ib=G.arr(j.skins[0].inverseBindMatrices).a; m.bind(new THREE.Skeleton(j.skins[0].joints.map(i=>N[i]),j.skins[0].joints.map((_,i)=>new THREE.Matrix4().fromArray(ib,i*16))),new THREE.Matrix4());
+  const rot=new THREE.Group(); j.scenes[0].nodes.forEach(i=>rot.add(N[i])); 
+  rot.updateMatrixWorld(true);
+  for(const nd of j.nodes) if(nd.skin!==undefined){ const sk=j.skins[nd.skin], ib=G.arr(sk.inverseBindMatrices).a, skel=new THREE.Skeleton(sk.joints.map(i=>N[i]),sk.joints.map((_,i)=>new THREE.Matrix4().fromArray(ib,i*16)));
+    for(let del=0;del<j.meshes[nd.mesh].primitives.length;del++){ const mt=j.materials[j.meshes[nd.mesh].primitives[del].material], pb=mt.pbrMetallicRoughness, [t0,t1,t2]=await Promise.all([bi(pb.baseColorTexture.index),bi(mt.normalTexture.index),bi(pb.metallicRoughnessTexture.index)]);
+      const mat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,skinning:true,side:THREE.DoubleSide,uniforms:{...U,a:{value:t0},b:{value:t1},c:{value:t2},gl:{value:U.gl}},vertexShader:VS_M,fragmentShader:FS_M}), m=new THREE.SkinnedMesh(G.geo(j.meshes[nd.mesh],del),mat); m.frustumCulled=false; rot.add(m); m.updateMatrixWorld(true); m.bind(skel,new THREE.Matrix4()); } }
   const mix=new THREE.AnimationMixer(rot), A={}; for(const a of j.animations){const sp=[]; for(const c of a.channels){const s=a.samplers[c.sampler], tid=Array.from(G.arr(s.input).a), v=Array.from(G.arr(s.output).a), nm=j.nodes[c.target.node].name; if(c.target.path==='rotation') sp.push(new THREE.QuaternionKeyframeTrack(nm+'.quaternion',tid,v)); else if(c.target.path==='translation'&&nm==='Hips') sp.push(new THREE.VectorKeyframeTrack(nm+'.position',tid,v));} A[a.name]=mix.clipAction(new THREE.AnimationClip(a.name,-1,sp)); A[a.name].play();}
   A.gang.setEffectiveWeight(0); scen.add(rot); const f={rot,mix,A,g:0,tar:[rot.getObjectByName('LeftToeBase'),rot.getObjectByName('RightToeBase'),rot.getObjectByName('LeftFoot'),rot.getObjectByName('RightFoot')]}; figurer.push(f); return f;
 }
@@ -101,19 +103,22 @@ const P={x:-.13,y:4.86,r:Math.PI,f:0}; const kp=new V(0,2.71,0);
   MAN=await fetch('man.json'+VER).then(r=>r.json()); steg(); spelare=await manniska('man.glb'); steg();
   R.compile(scen,kam); el('ladda').remove(); window.klar=true; window.P=P; window.saetKam=k=>kv=k; window.R3=R; window.figurer=figurer; senast=performance.now(); requestAnimationFrame(ruta);
 })().catch(e=>{visaFel('Kunde inte ladda: '+e.message); console.error(e);});
-let senast=0,tider=[],nInfo=0; const fv=new V(), S0={start:0,n:0,over:0};
+let senast=0,tider=[],nInfo=0; const HIST=new Uint32Array(1000), hela=p=>{let m=S0.n*p,k=0;for(;k<999;k++){m-=HIST[k];if(m<0)break;}return +((k+.5)/4).toFixed(1);}, fv=new V(), S0={start:0,n:0,over:0};
 function ruta(nu){
-  requestAnimationFrame(ruta); const rd=nu-senast, dt=Math.min(.05,rd/1000); senast=nu; if(rd>0&&rd<1000){ if(!S0.start)S0.start=nu; tider.push(rd); if(tider.length>36000)tider.shift(); S0.n++; if(rd>17.5)S0.over++; }
+  requestAnimationFrame(ruta); const rd=nu-senast, dt=Math.min(.05,rd/1000); senast=nu; if(rd>0&&!document.hidden){ if(rd>1000)S0.stopp=(S0.stopp||0)+1; HIST[Math.min(999,rd*4|0)]++;  if(!S0.start)S0.start=nu; tider.push(rd); if(tider.length>36000)tider.shift(); S0.n++; if(rd>17.5)S0.over++; }
   let ix=(tg.KeyD||0)-(tg.KeyA||0), iy=(tg.KeyW||tg.ArrowUp||0)-(tg.KeyS||tg.ArrowDown||0); if(joy){ix=joy.dx;iy=-joy.dy;} kv+=((tg.ArrowLeft||0)-(tg.ArrowRight||0))*1.8*dt;
   let l=Math.hypot(ix,iy); const vill=l>.12?Math.min(1,l):0; P.f+=(vill*1.45-P.f)*Math.min(1,dt*7); if(vill){const sx=(-Math.sin(kv)*iy+Math.cos(kv)*ix)/l, sy=(Math.cos(kv)*iy+Math.sin(kv)*ix)/l; let mr=Math.atan2(sx,-sy), d=((mr-P.r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; P.r+=d*Math.min(1,dt*8);}
-  if(P.f>.02){const K=MAN.kurva, kt=spelare.A.gang.time/MAN.tid*K.length, k0=Math.floor(kt)%K.length, stod=K[k0]*(1-kt%1)+K[(k0+1)%K.length]*(kt%1), dx=Math.sin(P.r)*P.f*stod*dt, dy=-Math.cos(P.r)*P.f*stod*dt; if(fri(P.x+dx,P.y+dy)){P.x+=dx;P.y+=dy;} else if(fri(P.x+dx,P.y))P.x+=dx; else if(fri(P.x,P.y+dy))P.y+=dy; else P.f*=.8;}
-  const s=spelare; s.rot.position.set(P.x,0,-P.y); s.rot.rotation.y=P.r; const w=Math.min(1,P.f/.9); s.A.gang.setEffectiveWeight(w); s.A.vila.setEffectiveWeight(1-w); s.A.gang.timeScale=Math.max(.35,P.f/MAN.fart); s.mix.update(dt);
-  let i=0; for(const f of figurer){f.rot.updateMatrixWorld(true); const q=U.fig.value; q[i++].set(f.rot.position.x,f.rot.position.z,.42,.42); for(const t of f.tar){t.getWorldPosition(fv); q[i++].set(fv.x,fv.z,.5*Math.max(0,1-fv.y*4),.11);}}
+  const x0=P.x,y0=P.y; if(P.f>.02){const dx=Math.sin(P.r)*P.f*dt, dy=-Math.cos(P.r)*P.f*dt; if(fri(P.x+dx,P.y+dy)){P.x+=dx;P.y+=dy;} else if(fri(P.x+dx,P.y))P.x+=dx; else if(fri(P.x,P.y+dy))P.y+=dy; else P.f*=.8;}
+  const s=spelare; s.rot.position.set(P.x,0,-P.y); s.rot.rotation.y=P.r; const verk=dt>0?Math.hypot(P.x-x0,P.y-y0)/dt:0; P.v=(P.v||0)+(verk-(P.v||0))*Math.min(1,dt*10); const w=Math.min(1,P.v/.7); s.A.gang.setEffectiveWeight(w); s.A.vila.setEffectiveWeight(1-w); s.A.gang.timeScale=P.v/MAN.fart; s.mix.update(dt);
+  const q=U.fig.value; let i=0; const nara=figurer.slice().sort((a,b)=>a.rot.position.distanceToSquared(kam.position)-b.rot.position.distanceToSquared(kam.position));
+  nara.forEach((f,nr)=>{ if(i>=24) return; q[i++].set(f.rot.position.x,f.rot.position.z,.84,.46); if(nr<4&&i<=20){ f.rot.updateMatrixWorld(true); for(const t of f.tar){t.getWorldPosition(fv); q[i++].set(fv.x,fv.z,.9*Math.max(0,1-fv.y*4.5),.14);} } }); while(i<24) q[i++].w=0;
   // kameran bakom spelaren, aldrig utanför väggarna
-  let k=4.86, cx,cy; do{cx=P.x+.13*Math.cos(kv)+Math.sin(kv)*k; cy=P.y-Math.cos(kv)*k; k-=.12;}while(k>1.2&&!kamfri(cx,cy)); kp.set(cx,2.71-Math.max(0,3.2-k)*.25,-cy); kam.position.lerp(kp,ruta.f?Math.min(1,dt*9):1); ruta.f=1; kam.rotation.set(0,kv,0); R.render(scen,kam);
-  if(++nInfo%30===0&&tider.length>60){const v=tider.slice(-600).sort((a,b)=>a-b), p=x=>+v[Math.min(v.length-1,v.length*x|0)].toFixed(1); window.matt={median:p(.5),p95:p(.95),p99:p(.99),andelOver:+(S0.over/S0.n).toFixed(4),bilder:S0.n,sek:+((nu-S0.start)/1000).toFixed(1),dpr:PR,trianglar:R.info.render.triangles,anrop:R.info.render.calls};
+  let k=.9, cx,cy; const pos=d=>{cx=P.x+.13*Math.cos(kv)+Math.sin(kv)*d; cy=P.y-Math.cos(kv)*d;}; while(k<4.86){ pos(k+.1); if(!kamfri(cx,cy)) break; k+=.1; } k=Math.min(k,4.86); pos(k);
+  kp.set(cx,2.71-Math.max(0,3.2-k)*.25,-cy); kam.position.lerp(kp,ruta.f?Math.min(1,dt*9):1); ruta.f=1; kam.rotation.set(0,kv,0); R.render(scen,kam);
+  if(++nInfo%30===0&&tider.length>60){const v=tider.slice(-600).sort((a,b)=>a-b), p=x=>+v[Math.min(v.length-1,v.length*x|0)].toFixed(1); window.matt={median:p(.5),p95:p(.95),p99:p(.99),helaP95:hela(.95),helaP99:hela(.99),stopp:S0.stopp||0,andelOver:+(S0.over/S0.n).toFixed(4),bilder:S0.n,sek:+((nu-S0.start)/1000).toFixed(1),dpr:PR,trianglar:R.info.render.triangles,anrop:R.info.render.calls};
     el('info').textContent=`Hallprov · ${Math.round(1000/p(.5))} bilder/s · ${'ontouchstart' in window?'vänster tumme: gå, dra till höger: titta':'WASD: gå, pilar eller mus: titta'}`;
     if(p(.95)>34&&PR>1&&S0.n%300<30){PR=Math.max(1,PR-.25);R.setPixelRatio(PR);storlek();tider=[];}}
 }
-function kamfri(x,y){ if(x<-7.1||x>12.9||y<-2.7) return false; if(Math.hypot(x+4.1,y-6.3)<1.5||Math.hypot(x+5.35,y-10.35)<1.1) return false; for(const w of VAGG){const l=Math.hypot(w[2]-w[0],w[3]-w[1]); if(((w[2]-w[0])*(y-w[1])-(w[3]-w[1])*(x-w[0]))/l>-.3) return false;} return true; }
+const HOGT=[[497,425],[865,398]].map(([u,v])=>{const d=1300*2.71/(v-135);return [(u-836)/1300*d,d];});
+function kamfri(x,y){ if(x<-7.1||x>12.9||y<-2.7) return false; for(const h of HOGT) if(Math.hypot(x-h[0],y-h[1])<1.35) return false; if(Math.hypot(x+4.1,y-6.3)<1.5||Math.hypot(x+5.35,y-10.35)<1.1) return false; for(const w of VAGG){const l=Math.hypot(w[2]-w[0],w[3]-w[1]); if(((w[2]-w[0])*(y-w[1])-(w[3]-w[1])*(x-w[0]))/l>-.3) return false;} return true; }
 </script></body></html>
