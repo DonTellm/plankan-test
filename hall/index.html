@@ -6,7 +6,7 @@
 <div id="namn">PLANKAREN<i></i></div><div id="info"></div><div id="ladda">Laddar hallen …<br><b id="proc">0 %</b></div><div id="st"></div><div id="kn"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
 'use strict';
-const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?14'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
+const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?16'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
 let R; try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(e){visaFel('Webbläsaren kunde inte starta 3D-grafiken: '+e.message); throw e;}
 document.body.prepend(R.domElement); let PR=Math.min(devicePixelRatio||1,1.75); R.setPixelRatio(PR);
 const scen=new THREE.Scene(), kam=new THREE.PerspectiveCamera(50,1,.08,60); scen.background=new THREE.Color(0x1b1613);
@@ -38,7 +38,7 @@ float fre(float c,float f0){ return f0+(1.-f0)*pow(1.-clamp(c,0.,1.),5.); }`.rep
 const VS=`varying vec2 v,w; varying vec3 n,q,s; attribute vec2 uv2; attribute vec4 sken; void main(){ v=uv; w=uv2; s=sken.rgb; vec4 o=modelMatrix*vec4(position,1.); q=o.xyz; n=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*o; }`;
 const HUV=`varying vec2 v,w; varying vec3 n,q,s; uniform sampler2D a,b,c; uniform vec4 fig[24]; uniform vec4 band[2];`;
 const YTA={
- golv:`vec3 e=normalize(cameraPosition-q); vec3 bas=S(texture2D(a,q.xz*vec2(.25,.25)).rgb); vec2 p=vec2(q.x,-q.z);
+ golv:`vec3 e=normalize(cameraPosition-q); vec3 bas=pow(S(texture2D(a,q.xz*vec2(.25,.25)).rgb),vec3(1.12))*vec3(.92,.90,.87); vec2 p=vec2(q.x,-q.z);
    for(int i=0;i<2;i++){ float d=abs(distance(p,band[i].xy)-band[i].z); bas*=mix(vec3(1.),vec3(.45,.45,.46),1.-smoothstep(band[i].w-.012,band[i].w+.012,d)); }
    float sk=1.; for(int i=0;i<24;i++){ if(fig[i].w<=0.) continue; vec2 d=q.xz-fig[i].xy; sk*=1.-fig[i].z*exp(-dot(d,d)/(fig[i].w*fig[i].w)); }
    vec3 l=L2(texture2D(b,v).rgb)*sk; float g=dot(bas,vec3(.33)); vec3 r=reflect(-e,normalize(vec3((g-.16)*.03,1.,(g-.16)*.03)));
@@ -46,7 +46,7 @@ const YTA={
  tak:`ut=vec3(.73,.66,.56)*L2(texture2D(b,v).rgb);`,
  kakel:`vec3 e=normalize(cameraPosition-q), N=normalize(n); vec3 t=texture2D(c,v).rgb; vec2 k=vec2(v.x,1.-v.y); vec3 px=dFdx(q),py=dFdy(q); vec2 kx=dFdx(k),ky=dFdy(k); vec3 A=cross(py,N),B=cross(N,px); vec3 T=A*kx.x+B*ky.x, U=A*kx.y+B*ky.y; float im=inversesqrt(max(dot(T,T),dot(U,U))); vec2 m=t.xy*2.-1.; m*=1.-smoothstep(5.,16.,distance(q,cameraPosition))*.6;
    N=normalize(T*im*m.x+U*im*m.y+N); if(dot(N,e)<0.) N=normalize(n);
-   ut=S(texture2D(a,v).rgb)*L2(texture2D(b,w).rgb)+spegel(q,reflect(-e,N),t.z*7.+.3)*fre(dot(N,e),.05)*(1.-t.z*.8);`,
+   ut=S(texture2D(a,v).rgb)*vec3(.90,1.,1.08)*L2(texture2D(b,w).rgb)+spegel(q,reflect(-e,N),t.z*7.+.3)*fre(dot(N,e),.065)*(1.-t.z*.8);`,
  berg:`ut=L2(texture2D(a,v).rgb);`,
  prylar:`vec3 e=normalize(cameraPosition-q),N=normalize(n); if(dot(N,e)<0.) N=-N; ut=L2(texture2D(a,v).rgb)+spegel(q,reflect(-e,N),5.)*fre(dot(N,e),.03)*.5;`,
  stal:`vec3 e=normalize(cameraPosition-q),N=normalize(n); if(dot(N,e)<0.) N=-N; ut=vec3(.52,.46,.40)*(spegel(q,reflect(-e,N),3.6)*1.5+vec3(.05,.045,.04)+.05*max(N.y,0.));`,
