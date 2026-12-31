@@ -6,7 +6,7 @@
 <div id="namn">PLANKAREN<i></i></div><div id="info"></div><div id="ladda">Laddar hallen …<br><b id="proc">0 %</b></div><div id="st"></div><div id="kn"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
 'use strict';
-const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?21'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
+const V=THREE.Vector3, el=i=>document.getElementById(i), VER='?22'; const visaFel=t=>{const e=el('ladda'); if(e) e.textContent=t;};
 let R; try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(e){visaFel('Webbläsaren kunde inte starta 3D-grafiken: '+e.message); throw e;}
 document.body.prepend(R.domElement); let PR=Math.min(devicePixelRatio||1,1.75); R.setPixelRatio(PR);
 const scen=new THREE.Scene(), kam=new THREE.PerspectiveCamera(50,1,.08,60); scen.background=new THREE.Color(0x1b1613);
@@ -112,7 +112,7 @@ function ruta(nu){
   let ix=(tg.KeyD||0)-(tg.KeyA||0), iy=(tg.KeyW||tg.ArrowUp||0)-(tg.KeyS||tg.ArrowDown||0); if(joy){ix=joy.dx;iy=-joy.dy;} kv+=((tg.ArrowLeft||0)-(tg.ArrowRight||0))*1.8*dt;
   let l=Math.hypot(ix,iy); const vill=l>.12?Math.min(1,l):0; P.f+=(vill*1.45-P.f)*Math.min(1,dt*7); if(vill){const kg=kv+(P.o||0), sx=(-Math.sin(kg)*iy+Math.cos(kg)*ix)/l, sy=(Math.cos(kg)*iy+Math.sin(kg)*ix)/l; let mr=Math.atan2(sx,-sy), d=((mr-P.r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; P.r+=d*Math.min(1,dt*8);}
   const x0=P.x,y0=P.y; if(P.f>.02){const dx=Math.sin(P.r)*P.f*dt, dy=-Math.cos(P.r)*P.f*dt; if(fri(P.x+dx,P.y+dy)){P.x+=dx;P.y+=dy;} else if(fri(P.x+dx,P.y))P.x+=dx; else if(fri(P.x,P.y+dy))P.y+=dy; else P.f*=.8;}
-  const s=spelare; s.rot.position.set(P.x,0,-P.y); s.rot.rotation.y=P.r; const verk=dt>0?Math.hypot(P.x-x0,P.y-y0)/dt:0; P.v=(P.v||0)+(verk-(P.v||0))*Math.min(1,dt*10); const w=Math.min(1,P.v/.7); s.A.gang.setEffectiveWeight(w); s.A.vila.setEffectiveWeight(1-w); s.A.gang.timeScale=P.v/MAN.fart; s.mix.update(dt); for(const f of figurer) if(f.fri) f.mix.update(dt);
+  const s=spelare; s.rot.position.set(P.x,0,-P.y); s.rot.rotation.y=P.r; const verk=dt>0?Math.hypot(P.x-x0,P.y-y0)/dt:0; P.v=(P.v||0)+(verk-(P.v||0))*Math.min(1,dt*10); const w=Math.min(1,P.v/.7); s.A.gang.setEffectiveWeight(w); s.A.vila.setEffectiveWeight(1-w); if(w>.02&&!P.gar){P.gar=1; s.A.gang.time=.319;} if(w<.01)P.gar=0; s.A.gang.timeScale=P.v/(Math.max(w,.05)*MAN.fart); s.mix.update(dt); for(const f of figurer) if(f.fri) f.mix.update(dt);
   const q=U.fig.value; let i=0; const nara=figurer.slice().sort((a,b)=>a.rot.position.distanceToSquared(kam.position)-b.rot.position.distanceToSquared(kam.position));
   nara.forEach((f,nr)=>{ if(i>=24) return; q[i++].set(f.rot.position.x,f.rot.position.z,.84,.46); if(nr<4&&i<=20){ f.rot.updateMatrixWorld(true); for(const t of f.tar){t.getWorldPosition(fv); q[i++].set(fv.x,fv.z,.9*Math.max(0,1-fv.y*4.5),.14);} } }); while(i<24) q[i++].w=0;
   // kameran bakom spelaren, aldrig utanför väggarna
